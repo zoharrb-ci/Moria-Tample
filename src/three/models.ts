@@ -780,29 +780,89 @@ export function createStationPavilion(
   const extraMeshes: THREE.Object3D[] = [];
 
   if (st.id === 0) {
-    // Foundation Stone + Bronze Laver basin
-    const basinBase = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 1.15, 0.75, 14), goldMat);
-    basinBase.position.y = 0.38;
-    sculpture.add(basinBase);
+    // Upgraded Even HaShtiya monument: living water basin + terraced Jerusalem bedrock + 4 cardinal stones + emerald heart crystal + meridian rings
+    const basinOuter = new THREE.Mesh(new THREE.CylinderGeometry(2.15, 2.35, 0.42, 24), stoneMat);
+    basinOuter.position.y = 0.21;
+    basinOuter.receiveShadow = true;
+    sculpture.add(basinOuter);
 
     const water = new THREE.Mesh(
-      new THREE.CircleGeometry(0.76, 20),
+      new THREE.CircleGeometry(1.92, 32),
       new THREE.MeshPhysicalMaterial({
         color: 0x0ea5e9,
         emissive: 0x0284c7,
-        emissiveIntensity: 0.25,
-        roughness: 0.08,
-        metalness: 0.1,
+        emissiveIntensity: 0.32,
+        roughness: 0.06,
+        metalness: 0.15,
+        clearcoat: 1.0,
       }),
     );
     water.rotation.x = -Math.PI / 2;
-    water.position.y = 0.78;
+    water.position.y = 0.44;
     sculpture.add(water);
 
-    const stone = new THREE.Mesh(new THREE.DodecahedronGeometry(0.85, 0), accentMat);
-    stone.position.y = 2.05;
-    sculpture.add(stone);
-    extraMeshes.push(stone);
+    // Expanding subtle water ripple rings
+    const rippleGroup = new THREE.Group();
+    rippleGroup.position.y = 0.46;
+    [0.95, 1.38, 1.72].forEach((r) => {
+      const rp = new THREE.Mesh(
+        new THREE.TorusGeometry(r, 0.024, 6, 32),
+        new THREE.MeshBasicMaterial({ color: 0xbae6fd, transparent: true, opacity: 0.55 }),
+      );
+      rp.rotation.x = Math.PI / 2;
+      rippleGroup.add(rp);
+    });
+    sculpture.add(rippleGroup);
+
+    // Layered bedrock outcrop emerging from the center of the water
+    const bedLow = new THREE.Mesh(new THREE.CylinderGeometry(1.05, 1.38, 0.55, 7), stoneMat);
+    bedLow.position.y = 0.65;
+    bedLow.rotation.y = 0.4;
+    bedLow.castShadow = castShadow;
+    sculpture.add(bedLow);
+
+    const bedTop = new THREE.Mesh(new THREE.CylinderGeometry(0.72, 1.02, 0.46, 6), marbleMat);
+    bedTop.position.y = 1.08;
+    bedTop.rotation.y = -0.35;
+    bedTop.castShadow = castShadow;
+    sculpture.add(bedTop);
+
+    // 4 cardinal foundation stones converging toward the center
+    const cardinalColors = [0x10b981, 0x0ea5e9, 0xf59e0b, 0xa855f7];
+    cardinalColors.forEach((cc, i) => {
+      const ang = (i * Math.PI) / 2;
+      const pill = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.92, 0.28), marbleMat);
+      pill.position.set(Math.cos(ang) * 1.62, 0.78, Math.sin(ang) * 1.62);
+      pill.lookAt(0, 0.78, 0);
+      sculpture.add(pill);
+
+      const capGem = new THREE.Mesh(
+        new THREE.OctahedronGeometry(0.14),
+        new THREE.MeshStandardMaterial({ color: cc, emissive: cc, emissiveIntensity: 0.8 }),
+      );
+      capGem.position.set(Math.cos(ang) * 1.62, 1.35, Math.sin(ang) * 1.62);
+      sculpture.add(capGem);
+    });
+
+    // Central floating Even HaShtiya heart stone + counter-rotating meridian rings
+    const heartGroup = new THREE.Group();
+    heartGroup.position.y = 2.28;
+    const stone = new THREE.Mesh(new THREE.DodecahedronGeometry(0.68, 0), accentMat);
+    heartGroup.add(stone);
+
+    const ringA = new THREE.Mesh(new THREE.TorusGeometry(1.06, 0.045, 8, 36), goldMat);
+    ringA.rotation.x = Math.PI / 2.4;
+    heartGroup.add(ringA);
+
+    const ringB = new THREE.Mesh(new THREE.TorusGeometry(1.26, 0.036, 8, 36), goldMat);
+    ringB.rotation.y = Math.PI / 3;
+    heartGroup.add(ringB);
+
+    const coreLight = new THREE.PointLight(0x34d399, 1.6, 8.5, 1.8);
+    heartGroup.add(coreLight);
+
+    sculpture.add(heartGroup);
+    extraMeshes.push(heartGroup, rippleGroup);
   } else if (st.id === 1) {
     // Rotating Choshen stele with 12 miniature glowing stones
     const ped = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.8, 1.1, 8), marbleMat);

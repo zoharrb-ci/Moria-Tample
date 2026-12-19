@@ -11,6 +11,7 @@ import {
   Image as ImageIcon,
   ListChecks,
   MessageSquare,
+  RotateCcw,
   Sun,
   Volume2,
   VolumeX,
@@ -23,6 +24,7 @@ interface BottomDockProps {
   onToggleCollapsed: () => void;
   cameraMode: CameraMode;
   onCycleCamera: () => void;
+  onResetCamera: () => void;
   lightingMode: LightingMode;
   onCycleLighting: () => void;
   muted: boolean;
@@ -49,6 +51,7 @@ export function BottomDock({
   onToggleCollapsed,
   cameraMode,
   onCycleCamera,
+  onResetCamera,
   lightingMode,
   onCycleLighting,
   muted,
@@ -149,6 +152,17 @@ export function BottomDock({
           >
             <Camera className="w-3.5 h-3.5 text-amber-300" aria-hidden="true" />
             <span>{CAMERA_LABELS[cameraMode]}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={onResetCamera}
+            className="flex items-center gap-1 px-2 py-2 rounded-xl text-xs font-medium text-stone-300 hover:bg-white/10 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            title="איפוס זווית ראייה (R)"
+            aria-label="איפוס זווית ראייה"
+          >
+            <RotateCcw className="w-3.5 h-3.5 text-amber-200" aria-hidden="true" />
+            <span className="hidden xl:inline">איפוס זווית</span>
           </button>
 
           <button

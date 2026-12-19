@@ -29,7 +29,7 @@ import {
   signOutUser,
   testConnection,
 } from './firebase';
-import { TempleWorldEngine, type NearbyTarget } from './three/TempleWorldEngine';
+import { TempleWorldEngine, type ArcadeSnapshot, type NearbyTarget } from './three/TempleWorldEngine';
 import type {
   ActiveModal,
   CameraMode,
@@ -119,8 +119,15 @@ function InnerApp() {
 
   // Arcade overlay state
   const [arcadeStationId, setArcadeStationId] = useState<number | null>(null);
-  const [arcadeProgress, setArcadeProgress] = useState(0);
-  const [arcadeStatus, setArcadeStatus] = useState('');
+  const [arcadeSnapshot, setArcadeSnapshot] = useState<ArcadeSnapshot>({
+    progress: 0,
+    timeLeft: 120,
+    duration: 120,
+    lives: 3,
+    maxLives: 3,
+    stability: 100,
+    statusText: '',
+  });
 
   // Firebase auth state
   const [user, setUser] = useState<User | null>(null);
@@ -243,9 +250,21 @@ function InnerApp() {
 
     const engine = new TempleWorldEngine(container, audio, {
       onNearbyChange: (target) => setNearby(target),
-      onArcadeProgress: (progress, statusText) => {
-        setArcadeProgress(progress);
-        if (statusText) setArcadeStatus(statusText);
+      onInteract: (target) => {
+        audioRef.current?.unlock();
+        audioRef.current?.playChime(523.25, 0.25, 0.1);
+        if (target.type === 'entrance') {
+          setActiveStationId(null);
+          setActiveModal('entrance');
+        } else if (target.type === 'gate') {
+          setActiveModal('gate');
+        } else {
+          setActiveStationId(target.id);
+          setActiveModal('station');
+        }
+      },
+      onArcadeUpdate: (snapshot) => {
+        setArcadeSnapshot(snapshot);
       },
       onArcadeComplete: (stId) => {
         markStationCompleted(stId);
@@ -254,6 +273,10 @@ function InnerApp() {
           engineRef.current?.exitArcade();
           setArcadeStationId(null);
         }, 1700);
+      },
+      onArcadeFail: (_stId, reason) => {
+        setArcadeStationId(null);
+        showToast(`נפסלתם (${reason}) — חזרתם לנקודת ההתחלה של המשחק. קחו נשימה ונסו שוב!`);
       },
       onContextLost: (lost) => setContextLost(lost),
       onToast: (msg) => showToast(msg),
@@ -518,10 +541,28 @@ function InnerApp() {
     audioRef.current?.unlock();
     setActiveModal(null);
     setArcadeStationId(stationId);
-    setArcadeProgress(0);
-    setArcadeStatus(STATIONS[stationId].arcadeInstruction);
+    const dur = stationId === 0 ? 120 : 90;
+    setArcadeSnapshot({
+      progress: 0,
+      timeLeft: dur,
+      duration: dur,
+      lives: 3,
+      maxLives: 3,
+      stability: 100,
+      statusText: STATIONS[stationId].arcadeInstruction,
+    });
     engineRef.current?.startArcade(stationId);
   };
+
+  const handleRestartArcade = () => {
+    if (arcadeStationId === null) return;
+    engineRef.current?.startArcade(arcadeStationId);
+  };
+
+  const handleResetCamera = useCallback(() => {
+    engineRef.current?.resetCameraAngle();
+    showToast('זווית הראייה אופסה');
+  }, [showToast]);
 
   const handleExitArcade = () => {
     engineRef.current?.exitArcade();
@@ -597,6 +638,7 @@ function InnerApp() {
       }
       if (!stateRef.current.started) return;
       if (e.code === 'KeyC') handleCycleCamera();
+      else if (e.code === 'KeyR') handleResetCamera();
       else if (e.code === 'KeyH') setDockCollapsed((c) => !c);
       else if (e.code === 'KeyE' && !stateRef.current.activeModal && stateRef.current.arcadeStationId === null) {
         triggerNearby();
@@ -604,7 +646,7 @@ function InnerApp() {
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [activeModal, arcadeStationId, handleCycleCamera, triggerNearby, zoomedSource]);
+  }, [activeModal, arcadeStationId, handleCycleCamera, handleResetCamera, triggerNearby, zoomedSource]);
 
   const riddlesSolvedCount = riddlesSolved.filter(Boolean).length;
   const completedStationsCount = completedStations.filter(Boolean).length;
@@ -653,10 +695,10 @@ function InnerApp() {
             onSignOut={() => void handleSignOut()}
           />
 
-          {/* Subtle keyboard hint (desktop only) */}
+          {/* Subtle control hint (desktop only) */}
           {arcadeStationId === null && !activeModal && (
             <div className="no-print hidden lg:block fixed top-16 left-4 z-10 text-[11px] text-stone-200/80 bg-[#0d1421]/70 px-3 py-1.5 rounded-lg border hairline-divider pointer-events-none">
-              תנועה: חיצי מקלדת / WASD · אינטראקציה: E · מצלמה: C · הסתרת סרגל: H
+              תנועה: חיצי מקלדת / WASD / לחיצה על הקרקע · זווית ראייה: גרירת עכבר וגלגלת · אינטראקציה: E · מצלמה: C · איפוס: R · סרגל: H
             </div>
           )}
 
@@ -684,6 +726,7 @@ function InnerApp() {
               onToggleCollapsed={() => setDockCollapsed((c) => !c)}
               cameraMode={cameraMode}
               onCycleCamera={handleCycleCamera}
+              onResetCamera={handleResetCamera}
               lightingMode={lightingMode}
               onCycleLighting={handleCycleLighting}
               muted={muted}
@@ -704,11 +747,12 @@ function InnerApp() {
           {arcadeStationId !== null && (
             <ArcadeHUD
               stationId={arcadeStationId}
-              progress={arcadeProgress}
-              statusText={arcadeStatus}
+              snapshot={arcadeSnapshot}
               onHoldStone={(active) => engineRef.current?.setHoldStone(active)}
+              onLockLayer={() => engineRef.current?.lockFoundationLayer()}
               onReplaySimon={() => engineRef.current?.replaySimonSequence()}
               onSimonPad={(idx) => engineRef.current?.pressSimonPad(idx)}
+              onRestart={handleRestartArcade}
               onExit={handleExitArcade}
             />
           )}
