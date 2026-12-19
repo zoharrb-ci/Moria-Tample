@@ -1,0 +1,210 @@
+{
+  "entities": {
+    "UserProgress": {
+      "title": "UserProgress",
+      "description": "Personal escape room progress, avatar choice, and puzzle completion state for a learner.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Authenticated user UID."
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Learner display name."
+        },
+        "gender": {
+          "type": "string",
+          "enum": ["female", "male"],
+          "description": "Selected 3D avatar gender."
+        },
+        "lightingMode": {
+          "type": "number",
+          "description": "Preferred scene lighting preset index (0-3)."
+        },
+        "completedStations": {
+          "type": "array",
+          "description": "Completion flags for the 4 somatic-cultural gates."
+        },
+        "riddlesSolved": {
+          "type": "array",
+          "description": "Completion flags for the 8 Bloom taxonomy riddles."
+        },
+        "gateUnlocked": {
+          "type": "boolean",
+          "description": "Whether the final Integration Gate (4ס2מ) has been unlocked."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last update timestamp."
+        }
+      },
+      "required": [
+        "ownerId",
+        "displayName",
+        "gender",
+        "lightingMode",
+        "completedStations",
+        "riddlesSolved",
+        "gateUnlocked",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ReflectionEntry": {
+      "title": "ReflectionEntry",
+      "description": "A tagged reflection journal entry authored by a learner.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Authenticated author UID."
+        },
+        "tag": {
+          "type": "string",
+          "enum": [
+            "#פנינו_אל_המרכז",
+            "#שלב_1_עיגון",
+            "#שלב_2_אי_ודאות",
+            "#שלב_3_איזון",
+            "#שלב_4_מיזוג",
+            "#שער_אינטגרציה"
+          ],
+          "description": "Station or gate hashtag."
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Entry title."
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000,
+          "description": "Learner reflection text."
+        },
+        "riddleNumber": {
+          "type": "number",
+          "description": "Associated riddle index (0-8)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        }
+      },
+      "required": ["ownerId", "tag", "title", "text", "riddleNumber", "createdAt"]
+    },
+    "SubmissionSummary": {
+      "title": "SubmissionSummary",
+      "description": "Compact summary document for the lecturer dashboard across learners.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Authenticated learner UID."
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Learner display name."
+        },
+        "completedStationsCount": {
+          "type": "number",
+          "description": "Number of completed stations (0-4)."
+        },
+        "riddlesSolvedCount": {
+          "type": "number",
+          "description": "Number of solved riddles (0-8)."
+        },
+        "gateUnlocked": {
+          "type": "boolean",
+          "description": "Whether the final Integration Gate (4ס2מ) is unlocked."
+        },
+        "reflectionCount": {
+          "type": "number",
+          "description": "Total reflections written by the learner (0-500)."
+        },
+        "latestTag": {
+          "type": "string",
+          "maxLength": 40,
+          "description": "Most recent reflection tag."
+        },
+        "latestReflection": {
+          "type": "string",
+          "maxLength": 400,
+          "description": "Short excerpt of the latest reflection."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp."
+        }
+      },
+      "required": [
+        "ownerId",
+        "displayName",
+        "completedStationsCount",
+        "riddlesSolvedCount",
+        "gateUnlocked",
+        "reflectionCount",
+        "latestTag",
+        "latestReflection",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AdminMarker": {
+      "title": "AdminMarker",
+      "description": "Marker document granting lecturer/admin access to a UID.",
+      "type": "object",
+      "properties": {
+        "role": {
+          "type": "string",
+          "enum": ["admin"],
+          "description": "Admin role label."
+        }
+      },
+      "required": ["role"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "UserProgress" },
+      "description": "Learner progress and avatar preferences."
+    },
+    "/users/{userId}/reflections/{reflectionId}": {
+      "schema": { "$ref": "ReflectionEntry" },
+      "description": "Learner reflection journal entries."
+    },
+    "/submissions/{userId}": {
+      "schema": { "$ref": "SubmissionSummary" },
+      "description": "Summary records for lecturer dashboard."
+    },
+    "/admins/{userId}": {
+      "schema": { "$ref": "AdminMarker" },
+      "description": "Admin role markers (read-only from client)."
+    }
+  }
+}

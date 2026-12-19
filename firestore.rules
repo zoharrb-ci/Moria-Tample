@@ -1,0 +1,232 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isVerified() && (
+        request.auth.token.email == 'zoharrb@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidTag(tag) {
+      return tag is string && tag.size() >= 1 && tag.size() <= 40 && tag in [
+        '#פנינו_אל_המרכז',
+        '#שלב_1_עיגון',
+        '#שלב_2_אי_ודאות',
+        '#שלב_3_איזון',
+        '#שלב_4_מיזוג',
+        '#שער_אינטגרציה'
+      ];
+    }
+
+    function isValidUserProgress(data, expectedOwnerId) {
+      return data.ownerId is string &&
+        data.ownerId.size() >= 1 &&
+        data.ownerId.size() <= 128 &&
+        data.ownerId.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.ownerId == expectedOwnerId &&
+        data.displayName is string &&
+        data.displayName.size() >= 1 &&
+        data.displayName.size() <= 80 &&
+        data.gender is string &&
+        data.gender in ['female', 'male'] &&
+        data.lightingMode is int &&
+        data.lightingMode >= 0 &&
+        data.lightingMode <= 3 &&
+        data.completedStations is list &&
+        data.completedStations.size() == 4 &&
+        data.completedStations[0] is bool &&
+        data.completedStations[1] is bool &&
+        data.completedStations[2] is bool &&
+        data.completedStations[3] is bool &&
+        data.riddlesSolved is list &&
+        data.riddlesSolved.size() == 8 &&
+        data.riddlesSolved[0] is bool &&
+        data.riddlesSolved[1] is bool &&
+        data.riddlesSolved[2] is bool &&
+        data.riddlesSolved[3] is bool &&
+        data.riddlesSolved[4] is bool &&
+        data.riddlesSolved[5] is bool &&
+        data.riddlesSolved[6] is bool &&
+        data.riddlesSolved[7] is bool &&
+        data.gateUnlocked is bool &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidReflection(data, expectedOwnerId) {
+      return data.ownerId is string &&
+        data.ownerId.size() >= 1 &&
+        data.ownerId.size() <= 128 &&
+        data.ownerId.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.ownerId == expectedOwnerId &&
+        isValidTag(data.tag) &&
+        data.title is string &&
+        data.title.size() >= 1 &&
+        data.title.size() <= 120 &&
+        data.text is string &&
+        data.text.size() >= 1 &&
+        data.text.size() <= 2000 &&
+        data.riddleNumber is int &&
+        data.riddleNumber >= 0 &&
+        data.riddleNumber <= 8 &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidSubmission(data, expectedOwnerId) {
+      return data.ownerId is string &&
+        data.ownerId.size() >= 1 &&
+        data.ownerId.size() <= 128 &&
+        data.ownerId.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.ownerId == expectedOwnerId &&
+        data.displayName is string &&
+        data.displayName.size() >= 1 &&
+        data.displayName.size() <= 80 &&
+        data.completedStationsCount is int &&
+        data.completedStationsCount >= 0 &&
+        data.completedStationsCount <= 4 &&
+        data.riddlesSolvedCount is int &&
+        data.riddlesSolvedCount >= 0 &&
+        data.riddlesSolvedCount <= 8 &&
+        data.gateUnlocked is bool &&
+        data.reflectionCount is int &&
+        data.reflectionCount >= 0 &&
+        data.reflectionCount <= 500 &&
+        data.latestTag is string &&
+        data.latestTag.size() <= 40 &&
+        data.latestReflection is string &&
+        data.latestReflection.size() <= 400 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    match /admins/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list, create, update, delete: if false;
+    }
+
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+
+      allow create: if isVerified() &&
+        isValidId(userId) &&
+        isOwner(userId) &&
+        isValidUserProgress(incoming(), request.auth.uid) &&
+        incoming().keys().hasAll([
+          'ownerId', 'displayName', 'gender', 'lightingMode',
+          'completedStations', 'riddlesSolved', 'gateUnlocked',
+          'createdAt', 'updatedAt'
+        ]) &&
+        incoming().keys().hasOnly([
+          'ownerId', 'displayName', 'gender', 'lightingMode',
+          'completedStations', 'riddlesSolved', 'gateUnlocked',
+          'createdAt', 'updatedAt'
+        ]) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isVerified() &&
+        isValidId(userId) &&
+        isValidUserProgress(incoming(), userId) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          (isOwner(userId) && incoming().diff(existing()).affectedKeys().hasOnly([
+            'displayName', 'gender', 'lightingMode', 'completedStations',
+            'riddlesSolved', 'gateUnlocked', 'updatedAt'
+          ])) ||
+          isAdmin()
+        );
+
+      allow delete: if isVerified() && isValidId(userId) && (isOwner(userId) || isAdmin());
+
+      match /reflections/{reflectionId} {
+        allow get: if isValidId(userId) && isValidId(reflectionId) && (isOwner(userId) || isAdmin());
+        allow list: if isOwner(userId) || isAdmin();
+
+        allow create: if isVerified() &&
+          isValidId(userId) &&
+          isValidId(reflectionId) &&
+          isOwner(userId) &&
+          exists(/databases/$(database)/documents/users/$(userId)) &&
+          isValidReflection(incoming(), request.auth.uid) &&
+          incoming().keys().hasAll(['ownerId', 'tag', 'title', 'text', 'riddleNumber', 'createdAt']) &&
+          incoming().keys().hasOnly(['ownerId', 'tag', 'title', 'text', 'riddleNumber', 'createdAt']) &&
+          incoming().createdAt == request.time;
+
+        allow update: if false;
+        allow delete: if isVerified() && isValidId(userId) && isValidId(reflectionId) && (isOwner(userId) || isAdmin());
+      }
+    }
+
+    match /submissions/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin() || (isSignedIn() && existing().ownerId == request.auth.uid);
+
+      allow create: if isVerified() &&
+        isValidId(userId) &&
+        isOwner(userId) &&
+        isValidSubmission(incoming(), request.auth.uid) &&
+        incoming().keys().hasAll([
+          'ownerId', 'displayName', 'completedStationsCount', 'riddlesSolvedCount',
+          'gateUnlocked', 'reflectionCount', 'latestTag', 'latestReflection',
+          'createdAt', 'updatedAt'
+        ]) &&
+        incoming().keys().hasOnly([
+          'ownerId', 'displayName', 'completedStationsCount', 'riddlesSolvedCount',
+          'gateUnlocked', 'reflectionCount', 'latestTag', 'latestReflection',
+          'createdAt', 'updatedAt'
+        ]) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isVerified() &&
+        isValidId(userId) &&
+        isValidSubmission(incoming(), userId) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          (isOwner(userId) && incoming().diff(existing()).affectedKeys().hasOnly([
+            'displayName', 'completedStationsCount', 'riddlesSolvedCount',
+            'gateUnlocked', 'reflectionCount', 'latestTag', 'latestReflection', 'updatedAt'
+          ])) ||
+          isAdmin()
+        );
+
+      allow delete: if isVerified() && isValidId(userId) && (isOwner(userId) || isAdmin());
+    }
+  }
+}

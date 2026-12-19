@@ -1,0 +1,6 @@
+{
+  "name": "מכל קצוות הלב אל ההר",
+  "description": "חדר בריחה תלת־ממדי אינטראקטיבי על מרכזיות בית המקדש ואבני החושן בלמידה מעוגנת גוף, עם תאורה קולנועית, שמע מרחבי וסנכרון ענן.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

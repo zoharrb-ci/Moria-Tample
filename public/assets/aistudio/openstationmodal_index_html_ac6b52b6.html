@@ -1,0 +1,1231 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>מכל קצוות הלב אל ההר — חדר בריחה סומטי תלת־ממדי</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;600;700;800&family=Rubik:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <style>
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%;
+      overflow: hidden; background: #0f172a; color: #f8fafc;
+      font-family: 'Heebo', 'Rubik', sans-serif;
+    }
+    canvas { display: block; width: 100% !important; height: 100% !important; }
+    .glass-hud {
+      background: rgba(15, 23, 42, 0.84);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(148, 163, 184, 0.25);
+    }
+    .glass-modal {
+      background: rgba(15, 23, 42, 0.94);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(148, 163, 184, 0.3);
+    }
+  </style>
+</head>
+<body class="select-none">
+  <div id="canvas-container" class="fixed inset-0 w-full h-full z-0"></div>
+
+  <!-- Welcome Overlay -->
+  <div id="welcome-screen" class="fixed inset-0 z-40 flex items-center justify-center p-4 bg-slate-950/75 backdrop-blur-sm">
+    <div class="glass-modal max-w-2xl w-full rounded-3xl p-6 sm:p-8 shadow-2xl text-right space-y-5">
+      <div class="flex items-center justify-between gap-4 border-b border-slate-700/70 pb-4">
+        <div>
+          <span class="inline-block text-xs font-semibold px-3 py-1 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/30 mb-2">למידה מעוגנת גוף • מורשת ירושלים ובית המקדש</span>
+          <h1 class="text-2xl sm:text-3xl font-extrabold text-white">מכל קצוות הלב אל ההר</h1>
+          <p class="text-slate-300 text-sm mt-1">בית המקדש ואבני החושן כציר מאחד ומעגן — בהשראת מסע הטבעות המוכר</p>
+        </div>
+        <div class="text-4xl">🏛️</div>
+      </div>
+
+      <p class="text-slate-200 text-sm leading-relaxed">
+        כמו ב<strong>"שר הטבעות"</strong> שבו שבטים שונים מחזיקים באיכויות נפרדות ומתאגדים מרצון למסע משותף, כאן <strong>12 אבני החושן</strong> של הכהן הגדול מחוברות יחד אל ציר אחד — <strong>בית המקדש בירושלים</strong>. במקום "טבעת אחת למשול בכולן", תאספו ארבע טבעות של איכויות גופניות־תרבותיות (<em>עיגון • אי־ודאות • איזון • התכווננות</em>) ותאחדו אותן בסדר הרמוני.
+      </p>
+
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center text-xs">
+        <div class="p-2.5 rounded-xl bg-emerald-500/15 border border-emerald-400/30"><div class="font-bold text-emerald-300">1. עיגון</div><div class="text-slate-300">אמרלד • 4</div></div>
+        <div class="p-2.5 rounded-xl bg-amber-500/15 border border-amber-400/30"><div class="font-bold text-amber-300">2. לא־נודע</div><div class="text-slate-300">ענבר • ס</div></div>
+        <div class="p-2.5 rounded-xl bg-cyan-500/15 border border-cyan-400/30"><div class="font-bold text-cyan-300">3. איזון</div><div class="text-slate-300">טורקיז • 2</div></div>
+        <div class="p-2.5 rounded-xl bg-purple-500/15 border border-purple-400/30"><div class="font-bold text-purple-300">4. התכווננות</div><div class="text-slate-300">סגול • מ</div></div>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-between gap-3 pt-2">
+        <div class="flex items-center gap-2 text-xs text-slate-300">
+          <span>בחירת דמות:</span>
+          <button onclick="setGender('female')" id="btn-gender-f" class="px-3 py-1.5 rounded-lg bg-pink-600 text-white font-semibold">אישה</button>
+          <button onclick="setGender('male')" id="btn-gender-m" class="px-3 py-1.5 rounded-lg bg-slate-700 text-slate-200 hover:bg-slate-600">גבר</button>
+        </div>
+        <button onclick="startExperience()" class="px-7 py-3 rounded-2xl bg-gradient-to-l from-amber-500 to-emerald-500 hover:from-amber-400 hover:to-emerald-400 text-slate-950 font-extrabold text-base shadow-lg transition transform hover:scale-[1.02]">
+          כניסה למרחב התלת־ממדי ✨
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main HUD -->
+  <div id="hud" class="fixed inset-x-0 top-0 z-20 p-3 sm:p-4 pointer-events-none hidden">
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <div class="glass-hud rounded-2xl px-4 py-2 flex items-center gap-3 pointer-events-auto shadow-lg">
+        <div class="text-xs text-slate-300">טבעות חושן:</div>
+        <div id="hud-rings" class="flex items-center gap-1.5"></div>
+        <div class="h-5 w-px bg-slate-600"></div>
+        <div class="text-xs text-slate-300">צופן: <span id="hud-code" class="font-bold text-amber-300 tracking-widest">----</span></div>
+      </div>
+
+      <div class="flex items-center gap-2 pointer-events-auto">
+        <button onclick="cycleCameraMode()" class="glass-hud hover:bg-slate-800 px-3 py-2 rounded-xl text-xs font-semibold flex items-center gap-1.5" title="שינוי מצב מצלמה (C)">
+          🎥 <span id="cam-label">מבט מאחור</span>
+        </button>
+        <button onclick="cycleLighting()" class="glass-hud hover:bg-slate-800 px-3 py-2 rounded-xl text-xs font-semibold flex items-center gap-1.5">
+          ☀️ <span id="light-label">יום</span>
+        </button>
+        <button onclick="openJournalModal()" class="glass-hud hover:bg-slate-800 px-3 py-2 rounded-xl text-xs font-semibold text-emerald-300 flex items-center gap-1.5">
+          📓 יומן (<span id="journal-count">0</span>)
+        </button>
+        <button onclick="openDialogueCardsModal()" class="glass-hud hover:bg-slate-800 px-3 py-2 rounded-xl text-xs font-semibold text-sky-300 flex items-center gap-1.5">
+          💬 כרטיסי שיח
+        </button>
+        <button onclick="openAdminModal()" class="glass-hud hover:bg-slate-800 px-3 py-2 rounded-xl text-xs font-semibold text-amber-300 flex items-center gap-1.5" title="לוח מרצה / מנהל">
+          📊 ניהול
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bottom Action Prompt -->
+  <div id="interact-bar" class="fixed bottom-4 inset-x-0 z-20 flex justify-center pointer-events-none hidden px-4">
+    <button id="interact-btn" onclick="triggerNearbyInteraction()" class="pointer-events-auto px-6 py-3 rounded-2xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold shadow-xl flex items-center gap-2 transition transform hover:scale-105">
+      <span id="interact-text">פתיחת תחנה</span>
+      <span class="text-xs bg-slate-950/20 px-2 py-0.5 rounded-md">E / לחיצה</span>
+    </button>
+  </div>
+
+  <div id="controls-hint" class="fixed bottom-4 left-4 z-10 glass-hud rounded-xl px-3 py-2 text-[11px] text-slate-300 hidden sm:block">
+    <span class="font-bold text-white">תנועה:</span> ↑ קדימה • ↓ אחורה • ←/→ סיבוב (או WASD) | <span class="font-bold text-white">מבט:</span> C
+  </div>
+
+  <!-- 3D Arcade Overlay HUD -->
+  <div id="arcade-hud" class="fixed inset-x-0 top-16 z-30 flex flex-col items-center gap-2 px-4 pointer-events-none hidden">
+    <div class="glass-modal rounded-2xl px-5 py-3 text-center shadow-2xl pointer-events-auto max-w-lg w-full">
+      <div id="arcade-title" class="text-base font-extrabold text-amber-300"></div>
+      <div id="arcade-sub" class="text-xs text-slate-200 mt-1"></div>
+      <div class="flex items-center justify-center gap-2 mt-3">
+        <button id="arcade-hint-btn" onclick="replaySimonSequence()" class="hidden px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold">💡 רמז (האר שוב)</button>
+        <button id="arcade-hold-btn" onmousedown="setHoldStone(true)" onmouseup="setHoldStone(false)" onmouseleave="setHoldStone(false)" ontouchstart="setHoldStone(true)" ontouchend="setHoldStone(false)" class="hidden px-4 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold">החזק אבן (רווח)</button>
+        <button onclick="exitArcade3D()" class="px-4 py-1.5 rounded-xl bg-slate-700 hover:bg-slate-600 text-white text-xs font-bold">חזרה לעולם</button>
+      </div>
+      <div id="arcade-progress-wrap" class="w-full bg-slate-800 rounded-full h-2.5 mt-3 overflow-hidden border border-slate-700">
+        <div id="arcade-progress-bar" class="h-full bg-gradient-to-l from-amber-400 to-emerald-400 transition-all duration-150" style="width: 0%;"></div>
+      </div>
+      <div id="arcade-simon-btns" class="hidden flex items-center justify-center gap-3 mt-3">
+        <button onclick="pressSimonBtn(0)" class="w-12 h-12 rounded-xl bg-emerald-500 hover:bg-emerald-400 border-2 border-white/40 shadow-lg font-extrabold text-slate-950">1</button>
+        <button onclick="pressSimonBtn(1)" class="w-12 h-12 rounded-xl bg-amber-500 hover:bg-amber-400 border-2 border-white/40 shadow-lg font-extrabold text-slate-950">2</button>
+        <button onclick="pressSimonBtn(2)" class="w-12 h-12 rounded-xl bg-sky-500 hover:bg-sky-400 border-2 border-white/40 shadow-lg font-extrabold text-slate-950">3</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="fixed top-20 left-1/2 -translate-x-1/2 z-50 px-5 py-2.5 rounded-2xl glass-modal text-sm font-bold text-amber-200 shadow-2xl hidden transition"></div>
+
+  <!-- Station Modal -->
+  <div id="station-modal" class="fixed inset-0 z-40 hidden items-center justify-center p-4 bg-slate-950/75 backdrop-blur-sm">
+    <div class="glass-modal max-w-xl w-full rounded-3xl p-6 shadow-2xl max-h-[90vh] overflow-y-auto space-y-4">
+      <div class="flex items-start justify-between gap-3 border-b border-slate-700 pb-3">
+        <div>
+          <span id="st-badge" class="text-xs font-bold px-2.5 py-0.5 rounded-full"></span>
+          <h2 id="st-title" class="text-xl font-extrabold mt-1"></h2>
+          <p id="st-subtitle" class="text-xs text-slate-300"></p>
+        </div>
+        <button onclick="closeModal('station-modal')" class="text-slate-400 hover:text-white text-xl font-bold px-2">✕</button>
+      </div>
+      <div class="bg-slate-800/60 rounded-2xl p-4 text-sm text-slate-200 leading-relaxed space-y-1.5">
+        <div class="font-bold text-amber-300 text-xs">התנסות סומטית (45 שנ׳):</div>
+        <p id="st-exercise"></p>
+      </div>
+      <div class="space-y-2">
+        <div id="st-question" class="font-bold text-sm text-white"></div>
+        <div id="st-options" class="space-y-2"></div>
+      </div>
+      <div class="space-y-1.5 pt-2 border-t border-slate-700/70">
+        <label id="st-reflect-label" class="text-xs text-slate-300 font-semibold"></label>
+        <textarea id="st-reflect-input" rows="2" class="w-full rounded-xl bg-slate-900/90 border border-slate-700 p-2.5 text-sm text-white focus:outline-none focus:border-amber-400" placeholder="כתבי כאן תובנה קצרה ליומן..."></textarea>
+      </div>
+      <div class="flex flex-wrap items-center justify-between gap-2 pt-2">
+        <button onclick="startStationArcade()" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold">🎮 הפעל אתגר 3D</button>
+        <button onclick="saveStationReflection()" class="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-bold">שמור ליומן</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Final Integration Gate Modal -->
+  <div id="gate-modal" class="fixed inset-0 z-40 hidden items-center justify-center p-4 bg-slate-950/75 backdrop-blur-sm">
+    <div class="glass-modal max-w-lg w-full rounded-3xl p-6 shadow-2xl space-y-4">
+      <div class="flex items-start justify-between">
+        <div>
+          <h2 class="text-xl font-extrabold text-amber-300">🏛️ שער האינטגרציה — איחוד חושן המשפט</h2>
+          <p class="text-xs text-slate-300">הזיני את הצופן בן 4 התווים (אמרלד ← ענבר ← טורקיז ← סגול)</p>
+        </div>
+        <button onclick="closeModal('gate-modal')" class="text-slate-400 hover:text-white text-xl font-bold px-2">✕</button>
+      </div>
+      <div class="flex gap-2">
+        <input id="gate-code-input" type="text" maxlength="4" placeholder="4ס2מ" class="flex-1 rounded-xl bg-slate-900 border border-slate-600 px-4 py-3 text-center text-xl font-extrabold tracking-widest text-amber-300 focus:outline-none focus:border-amber-400" />
+        <button onclick="checkGateCode()" class="px-6 py-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold">פתח שער</button>
+      </div>
+      <div class="flex items-center justify-between gap-2">
+        <button onclick="toggleGateHint()" class="px-3.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-amber-400/40 text-amber-300 text-xs font-bold">💡 הצג רמז לצופן</button>
+      </div>
+      <div id="gate-hint-box" class="hidden bg-amber-500/10 border border-amber-400/30 rounded-xl p-3 text-xs text-amber-100 leading-relaxed">
+        סדר האבנים: <strong>אמרלד (4) ← ענבר (ס) ← טורקיז (2) ← סגול (מ)</strong> • הצופן המלא: <strong class="text-amber-300 tracking-widest">4ס2מ</strong>
+      </div>
+      <div id="gate-success" class="hidden bg-emerald-500/15 border border-emerald-400/40 rounded-2xl p-4 space-y-2.5 text-sm">
+        <div class="font-extrabold text-emerald-300">השער נפתח! ארבע הטבעות מאוחדות בתנודה הרמונית ✨</div>
+        <div class="bg-slate-900/70 border border-amber-400/30 rounded-xl p-3 text-xs text-slate-200 leading-relaxed space-y-1">
+          <div class="font-bold text-amber-300">פעילות סומטית־קבוצתית: "מעגל החושן האנושי" (60 שנ׳)</div>
+          <p>• <strong>בגוף האישי:</strong> הניחי כף יד אחת על מרכז החזה (מקום החושן — הרגש והאחריות) וכף יד שנייה מול המסך. קחי נשימה איטית ושחררי כתפיים.</p>
+          <p>• <strong>בקבוצה / בכיתה:</strong> כל משתתפ/ת בוחר/ת איכות אחת מבין ה־4 (<em>עיגון / לא־נודע / איזון / התכווננות</em>) ומשתף/ת במשפט אחד את התובנה המסכמת.</p>
+        </div>
+        <p class="text-slate-200 text-xs">שאלת סיום ליומן: "מהי ה'אבן' הייחודית שאני מביא/ה לצוות שלי, ואיך ניצור יחד 'מרכז מאחד ומעגן'?"</p>
+        <textarea id="final-reflection-input" rows="2" class="w-full rounded-xl bg-slate-900/90 border border-slate-700 p-2 text-xs text-white" placeholder="נסחי את התובנה המסכמת..."></textarea>
+        <div class="flex gap-2">
+          <button onclick="saveFinalReflection()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold">שמור תובנה</button>
+          <button onclick="exportJournalPDF()" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold">הורד יומן PDF</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Journal Modal -->
+  <div id="journal-modal" class="fixed inset-0 z-40 hidden items-center justify-center p-4 bg-slate-950/75 backdrop-blur-sm">
+    <div class="glass-modal max-w-2xl w-full rounded-3xl p-6 shadow-2xl max-h-[85vh] flex flex-col space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-700 pb-3">
+        <h2 class="text-xl font-extrabold text-emerald-300">📓 יומן הרפלקציה המתויג</h2>
+        <button onclick="closeModal('journal-modal')" class="text-slate-400 hover:text-white text-xl font-bold px-2">✕</button>
+      </div>
+      <div id="journal-list" class="flex-1 overflow-y-auto space-y-2.5 text-sm"></div>
+      <div class="flex flex-wrap justify-between gap-2 pt-2 border-t border-slate-700">
+        <button onclick="copyJournalText()" class="px-4 py-2 rounded-xl bg-slate-700 hover:bg-slate-600 text-white text-xs font-bold">העתק טקסט</button>
+        <button onclick="exportJournalPDF()" class="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold">ייצא כ-PDF מעוצב</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Heritage Dialogue Cards Modal -->
+  <div id="dialogue-modal" class="fixed inset-0 z-40 hidden items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm">
+    <div class="glass-modal max-w-xl w-full rounded-3xl p-6 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-700 pb-3">
+        <div>
+          <h2 class="text-xl font-extrabold text-sky-300">💬 כרטיסי שיח — סמלי המורשת</h2>
+          <p class="text-xs text-slate-300">סיפור סמלי המקדש ואבני החושן לפי התסריט הממוקד</p>
+        </div>
+        <button onclick="closeModal('dialogue-modal')" class="text-slate-400 hover:text-white text-xl font-bold px-2">✕</button>
+      </div>
+      <div id="dialogue-card-body" class="bg-slate-800/75 border border-slate-700 rounded-2xl p-5 space-y-3 min-h-[190px]">
+        <div class="flex items-center justify-between">
+          <span id="dc-tag" class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-sky-500/20 text-sky-300 border border-sky-400/30"></span>
+          <span id="dc-counter" class="text-xs text-slate-400"></span>
+        </div>
+        <h3 id="dc-title" class="text-lg font-extrabold text-amber-300"></h3>
+        <p id="dc-story" class="text-sm text-slate-200 leading-relaxed"></p>
+        <div class="pt-2 border-t border-slate-700/70">
+          <div class="text-[11px] font-bold text-emerald-300 mb-1">שאלת שיח קבוצתית / רפלקציה:</div>
+          <p id="dc-question" class="text-xs text-slate-100 italic"></p>
+        </div>
+      </div>
+      <div class="flex items-center justify-between pt-1">
+        <button onclick="prevDialogueCard()" class="px-4 py-2 rounded-xl bg-slate-700 hover:bg-slate-600 text-white text-xs font-bold">◀ כרטיס קודם</button>
+        <button onclick="nextDialogueCard()" class="px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold">כרטיס הבא ▶</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Admin / Lecturer Dashboard Modal -->
+  <div id="admin-modal" class="fixed inset-0 z-40 hidden items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm">
+    <div class="glass-modal max-w-2xl w-full rounded-3xl p-6 shadow-2xl max-h-[88vh] flex flex-col space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-700 pb-3">
+        <div>
+          <h2 class="text-xl font-extrabold text-amber-300">📊 לוח מרצה / מנהל (Full-Stack)</h2>
+          <p class="text-xs text-slate-300">מעקב התקדמות, סינון רשומות, שמירה אוטומטית וייצוא JSON</p>
+        </div>
+        <button onclick="closeModal('admin-modal')" class="text-slate-400 hover:text-white text-xl font-bold px-2">✕</button>
+      </div>
+      <div class="grid grid-cols-3 gap-2 text-center text-xs">
+        <div class="p-3 rounded-2xl bg-slate-800/80 border border-slate-700">
+          <div class="text-slate-400">תחנות שהושלמו</div>
+          <div id="admin-stat-stations" class="text-xl font-extrabold text-emerald-300 mt-1">0 / 4</div>
+        </div>
+        <div class="p-3 rounded-2xl bg-slate-800/80 border border-slate-700">
+          <div class="text-slate-400">רשומות יומן</div>
+          <div id="admin-stat-journal" class="text-xl font-extrabold text-amber-300 mt-1">0</div>
+        </div>
+        <div class="p-3 rounded-2xl bg-slate-800/80 border border-slate-700">
+          <div class="text-slate-400">מצב שמירה</div>
+          <div class="text-sm font-bold text-cyan-300 mt-2">שמור מקומית ✓</div>
+        </div>
+      </div>
+      <div class="flex items-center gap-2 text-xs">
+        <span class="text-slate-300">סינון רשומות:</span>
+        <select id="admin-filter" onchange="renderAdminList()" class="bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1 text-white">
+          <option value="all">הכול</option>
+          <option value="#שלב_1_עיגון">שער 1: אבן השתייה והכיור</option>
+          <option value="#שלב_2_אי_ודאות">שער 2: חושן המשפט</option>
+          <option value="#שלב_3_איזון">שער 3: מזבח העולה והמעמדות</option>
+          <option value="#שלב_4_מיזוג">שער 4: מנורת 7 הקנים והקטורת</option>
+          <option value="#שער_אינטגרציה">שער האינטגרציה</option>
+        </select>
+      </div>
+      <div id="admin-list" class="flex-1 overflow-y-auto space-y-2 text-xs"></div>
+      <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-700">
+        <button onclick="resetAllProgress()" class="px-3.5 py-2 rounded-xl bg-rose-700 hover:bg-rose-600 text-white text-xs font-bold">איפוס נתונים</button>
+        <div class="flex gap-2">
+          <button onclick="exportStateJSON()" class="px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold">ייצא JSON</button>
+          <button onclick="exportJournalPDF()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold">ייצא PDF</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STATIONS = [
+      {
+        id: 0, codeChar: '4', color: 0x10b981, hex: '#10b981', name: 'אבן השתייה והכיור',
+        subtitle: 'עיגון וטהרה לפני פעולה • טבעת אמרלד', tag: '#שלב_1_עיגון',
+        pos: { x: -26, z: -22 },
+        exercise: 'הניחי שתי כפות רגליים שטוחות על הרצפה והרגישי את המגע בכיסא. קחי שתי נשימות איטיות והשמיטי כתפיים. חושי את נקודת ה"עוגן" לפני כל פעולה.',
+        question: 'מהו התנאי המקדים שמאפשר לקהילה וללומד להישאר מחוברים ועמוקים בתוך עומס ושינוי?',
+        options: [
+          'האצת קצב והספק כדי לעבור כמה שיותר תחנות',
+          'עצירה, נשימה ועיגון במרכז משותף',
+          'דילוג ישיר על שלבי היסוד אל הפתרון'
+        ],
+        correctIdx: 1,
+        reflectPrompt: 'איזה שינוי הופיע באיכות הקשב או בתחושת הגוף שלך כשהאטת?'
+      },
+      {
+        id: 1, codeChar: 'ס', color: 0xf59e0b, hex: '#f59e0b', name: 'חושן המשפט',
+        subtitle: '12 אבנים שונות בחושן אחד • טבעת ענבר', tag: '#שלב_2_אי_ודאות',
+        pos: { x: 26, z: -22 },
+        exercise: 'הסיטי מבט מהמסך והחליפי חזית פיזית למשך 20 שניות. הושיטי יד והזיזי חפץ קטן בעיניים עצומות למקום חדש ללא תכנון מראש.',
+        question: 'מדוע נחקקו שמות 12 השבטים על 12 אבנים שונות בחושן ולא על לוח זהב אחיד אחד?',
+        options: [
+          'בגלל מחסור בזהב בתקופת המדבר',
+          'כדי להקשות על הכהן הגדול לזכור את השבטים',
+          'כדי לשמור על הייחודיות של כל שבט וקהילה בתוך מסגרת מאוחדת אחת'
+        ],
+        correctIdx: 2,
+        reflectPrompt: 'איפה פגשת סקרנות או היסוס מול מפגש עם שונות ואי־ודאות?'
+      },
+      {
+        id: 2, codeChar: '2', color: 0x06b6d4, hex: '#06b6d4', name: 'מזבח העולה והמעמדות',
+        subtitle: 'איזון מתמשך: העם, הלוויים והכוהנים • טבעת טורקיז', tag: '#שלב_3_איזון',
+        pos: { x: -26, z: 24 },
+        exercise: 'עלי בעדינות על כריות כף הרגל ושחררי נשיפה איטית. השווי בין עמידה קפואה ("קיבעון") לבין תנועה מעגלית קטנה ("ויסות חי").',
+        question: 'מה הופך קהילה או מוסד חינוכי למאוזן וחזק לאורך זמן?',
+        options: [
+          'ויסות דינמי ותיקון עדין שמחבר בין הנהגה לכלל העם',
+          'אחידות קשיחה שאינה משתנה לעולם',
+          'הפרדה מוחלטת בין קולות שונים בצוות'
+        ],
+        correctIdx: 0,
+        reflectPrompt: 'מתי האיזון היה קל יותר — בקיפאון סטטי או בתנועה עדינה ומתמדת?'
+      },
+      {
+        id: 3, codeChar: 'מ', color: 0xa855f7, hex: '#a855f7', name: 'מנורת 7 הקנים והקטורת',
+        subtitle: 'אגד פנימי ושלום (הרב קוק) • טבעת סגול', tag: '#שלב_4_מיזוג',
+        pos: { x: 26, z: 24 },
+        exercise: 'בצעי מחווה של לחיצת יד באוויר בשלוש איכויות: מנותקת, עניינית והדדית. תאמי תנועת כתפיים רכה לקצב הנשימה שלך.',
+        question: 'מהו ההבדל בין "אגודה חיצונית" (הסכם טכני) לבין "אגד פנימי" על פי הרב קוק?',
+        options: [
+          'אין הבדל מהותי ביניהם',
+          'אגד פנימי מחבר את השכל, הרגש, התרבות והמעשה לכדי ערבות הדדית אמיתית',
+          'אגד פנימי מתקיים רק כשכולם חושבים אותו דבר'
+        ],
+        correctIdx: 1,
+        reflectPrompt: 'מתי הממשק או השיח הרגישו כהמשך טבעי והרמוני של הפעולה שלך?'
+      }
+    ];
+
+    const state = {
+      started: false, gender: 'female', cameraMode: 0, lightingMode: 0,
+      playerPos: new THREE.Vector3(0, 0, 14), yaw: Math.PI,
+      completedStations: [false, false, false, false],
+      journal: [], activeStationId: null, inArcade: false, arcadeType: -1, keys: {}
+    };
+
+    const STORAGE_KEY = 'temple_embodied_state_v1';
+    let scene, camera, renderer, hemiLight, dirLight;
+    let worldGroup, arcadeGroup, playerObj, playerRig, playerRingsGroup;
+    let stationMeshes = [], peers = [], choshenStones = [], menorahFlames = [];
+    let integrationBeam = null, integrationRingsGroup = null, gateUnlocked = false;
+    let audioCtx = null;
+
+    function ensureAudio() {
+      if (!audioCtx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) audioCtx = new AC();
+      }
+      if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+    }
+
+    function playChime(freq = 523.25, duration = 0.35) {
+      try {
+        ensureAudio();
+        if (!audioCtx) return;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+        gain.gain.setValueAtTime(0.14, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+        osc.connect(gain); gain.connect(audioCtx.destination);
+        osc.start(); osc.stop(audioCtx.currentTime + duration);
+      } catch (e) {}
+    }
+
+    function makeGrassTexture() {
+      const c = document.createElement('canvas'); c.width = 256; c.height = 256;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#4f7a38'; ctx.fillRect(0, 0, 256, 256);
+      for (let i = 0; i < 650; i++) {
+        ctx.fillStyle = i % 2 === 0 ? '#5b8a42' : '#43692f';
+        ctx.fillRect(Math.random() * 256, Math.random() * 256, 4, 8);
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(14, 14);
+      return tex;
+    }
+
+    function makeStoneTexture() {
+      const c = document.createElement('canvas'); c.width = 256; c.height = 256;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#dfd3be'; ctx.fillRect(0, 0, 256, 256);
+      ctx.strokeStyle = '#c4b49a'; ctx.lineWidth = 3;
+      for (let y = 0; y < 256; y += 32) {
+        const offset = (y / 32) % 2 === 0 ? 0 : 32;
+        for (let x = -32; x < 256; x += 64) {
+          ctx.fillStyle = (Math.random() > 0.5) ? '#e6dbc8' : '#d7c8b0';
+          ctx.fillRect(x + offset + 2, y + 2, 60, 28);
+          ctx.strokeRect(x + offset, y, 64, 32);
+        }
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(4, 4);
+      return tex;
+    }
+
+    function makeLabelSprite(text, colorHex = '#f8fafc') {
+      const c = document.createElement('canvas'); c.width = 512; c.height = 128;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
+      ctx.strokeStyle = colorHex; ctx.lineWidth = 4;
+      ctx.beginPath();
+      if (ctx.roundRect) ctx.roundRect(12, 16, 488, 96, 24);
+      else ctx.rect(12, 16, 488, 96);
+      ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#f8fafc'; ctx.font = 'bold 34px Arial';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(text, 256, 64);
+      const tex = new THREE.CanvasTexture(c);
+      const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true }));
+      sp.scale.set(7.2, 1.8, 1);
+      return sp;
+    }
+
+    function createDetailedHuman(gender = 'female', colorHex = 0xec4899) {
+      const group = new THREE.Group();
+      const skinMat = new THREE.MeshStandardMaterial({ color: 0xf1c27d, roughness: 0.6 });
+      const clothMat = new THREE.MeshStandardMaterial({ color: colorHex, roughness: 0.55 });
+      const hairMat = new THREE.MeshStandardMaterial({ color: gender === 'female' ? 0x3b2314 : 0x1e1b18, roughness: 0.8 });
+      const shoeMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.7 });
+
+      const legGeo = new THREE.CylinderGeometry(0.14, 0.12, 0.9, 14);
+      const legL = new THREE.Mesh(legGeo, clothMat); legL.position.set(-0.18, 0.45, 0); legL.castShadow = true;
+      const shoeL = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.14, 0.36), shoeMat); shoeL.position.set(0, -0.45, 0.08);
+      legL.add(shoeL); group.add(legL);
+
+      const legR = legL.clone(); legR.position.set(0.18, 0.45, 0); group.add(legR);
+
+      const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.32, gender === 'female' ? 0.36 : 0.28, 0.95, 18), clothMat);
+      torso.position.y = 1.35; torso.castShadow = true; group.add(torso);
+
+      const armGeo = new THREE.CylinderGeometry(0.1, 0.09, 0.78, 12);
+      const armL = new THREE.Mesh(armGeo, clothMat); armL.position.set(-0.44, 1.38, 0); armL.castShadow = true;
+      const handL = new THREE.Mesh(new THREE.SphereGeometry(0.1, 12, 12), skinMat); handL.position.set(0, -0.42, 0);
+      armL.add(handL); group.add(armL);
+
+      const armR = armL.clone(); armR.position.set(0.44, 1.38, 0); group.add(armR);
+
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.28, 24, 24), skinMat);
+      head.position.y = 2.15; head.castShadow = true; group.add(head);
+
+      const hair = new THREE.Mesh(new THREE.SphereGeometry(0.3, 20, 16, 0, Math.PI * 2, 0, gender === 'female' ? Math.PI * 0.7 : Math.PI * 0.55), hairMat);
+      hair.position.set(0, 2.2, -0.04); group.add(hair);
+
+      return { group, legL, legR, armL, armR };
+    }
+
+    function rebuildPlayerAuraRings() {
+      if (!playerObj) return;
+      if (playerRingsGroup) playerObj.remove(playerRingsGroup);
+      playerRingsGroup = new THREE.Group();
+      STATIONS.forEach((st, idx) => {
+        if (!state.completedStations[idx]) return;
+        const r = new THREE.Mesh(
+          new THREE.TorusGeometry(0.85 + idx * 0.14, 0.05, 10, 32),
+          new THREE.MeshStandardMaterial({ color: st.color, emissive: st.color, emissiveIntensity: 0.7 })
+        );
+        r.rotation.x = Math.PI / 2 + (idx * 0.25); r.position.y = 1.2 + idx * 0.18;
+        playerRingsGroup.add(r);
+      });
+      playerObj.add(playerRingsGroup);
+    }
+
+    function rebuildPlayerCharacter() {
+      if (!worldGroup) return;
+      if (playerObj) worldGroup.remove(playerObj);
+      const color = state.gender === 'female' ? 0xec4899 : 0x0284c7;
+      playerRig = createDetailedHuman(state.gender, color);
+      playerObj = playerRig.group;
+      playerObj.position.copy(state.playerPos); playerObj.rotation.y = state.yaw;
+      worldGroup.add(playerObj);
+      rebuildPlayerAuraRings();
+    }
+
+    function buildDetailedEnvironment() {
+      const ground = new THREE.Mesh(new THREE.PlaneGeometry(180, 180), new THREE.MeshStandardMaterial({ map: makeGrassTexture(), roughness: 0.95 }));
+      ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; worldGroup.add(ground);
+
+      const plaza = new THREE.Mesh(new THREE.CylinderGeometry(12, 12.6, 0.16, 40), new THREE.MeshStandardMaterial({ map: makeStoneTexture(), roughness: 0.8 }));
+      plaza.position.y = 0.08; plaza.receiveShadow = true; worldGroup.add(plaza);
+
+      const trunkMat = new THREE.MeshStandardMaterial({ color: 0x5c3a21, roughness: 0.9 });
+      const leafMat = new THREE.MeshStandardMaterial({ color: 0x2f6b2f, roughness: 0.8 });
+      [[-40,-35],[40,-35],[-42,0],[42,0],[-40,36],[40,36],[-14,38],[14,38],[-34,-12],[34,-12],[-34,14],[34,14]].forEach(([x, z]) => {
+        const tg = new THREE.Group(); tg.position.set(x, 0, z);
+        const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.5, 3.2, 10), trunkMat);
+        trunk.position.y = 1.6; trunk.castShadow = true; tg.add(trunk);
+        const crown = new THREE.Mesh(new THREE.DodecahedronGeometry(2.2), leafMat);
+        crown.position.y = 4.2; crown.castShadow = true; tg.add(crown);
+        worldGroup.add(tg);
+      });
+    }
+
+    function buildMenorah(x, y, z) {
+      const goldMat = new THREE.MeshStandardMaterial({ color: 0xfbbf24, metalness: 0.85, roughness: 0.2 });
+      const flameMat = new THREE.MeshStandardMaterial({ color: 0xfef08a, emissive: 0xf59e0b, emissiveIntensity: 1.2 });
+      const g = new THREE.Group(); g.position.set(x, y, z);
+
+      const base = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.85, 0.45, 8), goldMat); base.position.y = 0.22; g.add(base);
+      const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.14, 3.2, 12), goldMat); stem.position.y = 1.8; g.add(stem);
+
+      [0.55, 1.05, 1.55].forEach(rad => {
+        const arc = new THREE.Mesh(new THREE.TorusGeometry(rad, 0.065, 10, 24, Math.PI), goldMat);
+        arc.rotation.z = Math.PI; arc.position.y = 2.6; g.add(arc);
+      });
+
+      [-1.55, -1.05, -0.55, 0, 0.55, 1.05, 1.55].forEach(ox => {
+        const topY = ox === 0 ? 3.45 : 2.65;
+        const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.08, 0.18, 10), goldMat); cup.position.set(ox, topY, 0); g.add(cup);
+        const flame = new THREE.Mesh(new THREE.SphereGeometry(0.09, 10, 10), flameMat); flame.position.set(ox, topY + 0.2, 0);
+        g.add(flame); menorahFlames.push(flame);
+      });
+      worldGroup.add(g);
+    }
+
+    function buildTempleAndChoshen() {
+      const stoneMat = new THREE.MeshStandardMaterial({ map: makeStoneTexture(), roughness: 0.7 });
+      const goldMat = new THREE.MeshStandardMaterial({ color: 0xf59e0b, metalness: 0.8, roughness: 0.25 });
+      const hillMat = new THREE.MeshStandardMaterial({ color: 0xb8a382, roughness: 0.92 });
+      const templeGroup = new THREE.Group(); templeGroup.position.set(0, 0, -16);
+
+      const mountBase = new THREE.Mesh(new THREE.CylinderGeometry(20, 29, 3.2, 24), hillMat); mountBase.position.y = 1.6; mountBase.receiveShadow = true; templeGroup.add(mountBase);
+      const mountTop = new THREE.Mesh(new THREE.CylinderGeometry(14.5, 19.5, 2.2, 20), stoneMat); mountTop.position.y = 4.3; mountTop.receiveShadow = true; templeGroup.add(mountTop);
+
+      for (let s = 0; s < 6; s++) {
+        const step = new THREE.Mesh(new THREE.BoxGeometry(8.5, 0.9, 1.8), stoneMat);
+        step.position.set(0, 0.45 + s * 0.85, 18.5 - s * 1.45); step.receiveShadow = true; templeGroup.add(step);
+      }
+
+      const podium = new THREE.Mesh(new THREE.BoxGeometry(20, 1.4, 10), stoneMat); podium.position.y = 5.9; podium.receiveShadow = true; templeGroup.add(podium);
+      const hall = new THREE.Mesh(new THREE.BoxGeometry(14, 9.5, 6), stoneMat); hall.position.set(0, 11.3, -1.5); hall.castShadow = true; hall.receiveShadow = true; templeGroup.add(hall);
+      const cornice = new THREE.Mesh(new THREE.BoxGeometry(15.2, 0.9, 6.8), goldMat); cornice.position.set(0, 16.3, -1.5); templeGroup.add(cornice);
+      const doorway = new THREE.Mesh(new THREE.BoxGeometry(4.2, 5.8, 0.6), new THREE.MeshStandardMaterial({ color: 0x1e1b4b, roughness: 0.9 })); doorway.position.set(0, 9.5, 1.6); templeGroup.add(doorway);
+
+      [-3.6, 3.6].forEach(px => {
+        const pillar = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.62, 8.2, 18), goldMat);
+        pillar.position.set(px, 10.7, 2.2); pillar.castShadow = true; templeGroup.add(pillar);
+      });
+
+      const choshenGroup = new THREE.Group(); choshenGroup.position.set(0, 13.4, 2.4);
+      choshenGroup.add(new THREE.Mesh(new THREE.BoxGeometry(3.4, 4.0, 0.3), goldMat));
+
+      const gemColors = [0xe11d48, 0xfacc15, 0x10b981, 0xb91c1c, 0x2563eb, 0xe2e8f0, 0xf97316, 0x94a3b8, 0x9333ea, 0x06b6d4, 0x1e293b, 0x84cc16];
+      choshenStones = [];
+      for (let row = 0; row < 4; row++) {
+        for (let col = 0; col < 3; col++) {
+          const c = gemColors[row * 3 + col];
+          const gem = new THREE.Mesh(new THREE.OctahedronGeometry(0.32), new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: 0.4, roughness: 0.15, metalness: 0.3 }));
+          gem.position.set((col - 1) * 0.95, (1.5 - row) * 0.85, 0.25);
+          choshenGroup.add(gem); choshenStones.push(gem);
+        }
+      }
+      templeGroup.add(choshenGroup);
+
+      const lbl = makeLabelSprite('הר המוריה • בית המקדש וחושן המשפט (E)', '#f59e0b'); lbl.position.set(0, 18.2, 0); templeGroup.add(lbl);
+      worldGroup.add(templeGroup);
+
+      buildMenorah(-7.8, 5.4, -10.5);
+      buildMenorah(7.8, 5.4, -10.5);
+
+      const priest = createDetailedHuman('male', 0x0284c7); priest.group.position.set(0, 5.4, -7.8);
+      const hat = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.28, 0.36, 16), new THREE.MeshStandardMaterial({ color: 0xf8fafc })); hat.position.y = 2.48; priest.group.add(hat);
+      const tzitz = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.08, 0.08), goldMat); tzitz.position.set(0, 2.28, 0.26); priest.group.add(tzitz);
+      const pChest = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.38, 0.08), goldMat); pChest.position.set(0, 1.5, 0.31); priest.group.add(pChest);
+      const pLabel = makeLabelSprite('הכהן הגדול', '#38bdf8'); pLabel.scale.set(3.8, 0.95, 1); pLabel.position.y = 3.4; priest.group.add(pLabel);
+      worldGroup.add(priest.group);
+    }
+
+    function saveStateToStorage() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          completedStations: state.completedStations, journal: state.journal,
+          gender: state.gender, lightingMode: state.lightingMode
+        }));
+      } catch (e) {}
+    }
+
+    function loadStateFromStorage() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return;
+        const data = JSON.parse(raw);
+        if (Array.isArray(data.completedStations) && data.completedStations.length === 4) state.completedStations = data.completedStations;
+        if (Array.isArray(data.journal)) state.journal = data.journal;
+        if (data.gender === 'male' || data.gender === 'female') state.gender = data.gender;
+        if (typeof data.lightingMode === 'number') state.lightingMode = data.lightingMode % 4;
+      } catch (e) {}
+    }
+
+    function playSplashSound() {
+      try {
+        ensureAudio();
+        const bufSize = audioCtx.sampleRate * 0.35;
+        const buf = audioCtx.createBuffer(1, bufSize, audioCtx.sampleRate);
+        const data = buf.getChannelData(0);
+        for (let i = 0; i < bufSize; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / bufSize);
+        const src = audioCtx.createBufferSource(); src.buffer = buf;
+        const filter = audioCtx.createBiquadFilter(); filter.type = 'bandpass'; filter.frequency.value = 750;
+        const g = audioCtx.createGain(); g.gain.value = 0.16;
+        src.connect(filter); filter.connect(g); g.connect(audioCtx.destination);
+        src.start();
+      } catch (e) {}
+    }
+
+    function playChord() {
+      [261.6, 329.6, 392.0, 523.25, 659.25].forEach((f, i) => setTimeout(() => playChime(f, 0.8), i * 110));
+    }
+
+    let arcadeTimer = 0, arcadeProgress = 0, arcadeFinished = false;
+    let simonSeq = [], simonInput = [], holdStoneActive = false, arcadeObjects = [];
+    let balanceX = 0, syncPlayerX = 0, syncTargetX = 0;
+
+    function completeCurrentArcade(stIdx) {
+      if (arcadeFinished) return;
+      arcadeFinished = true; arcadeProgress = 100;
+      const bar = document.getElementById('arcade-progress-bar'); if (bar) bar.style.width = '100%';
+      const st = STATIONS[stIdx];
+      state.completedStations[stIdx] = true;
+      playChord(); rebuildPlayerAuraRings(); updateHUD(); saveStateToStorage();
+      document.getElementById('arcade-sub').textContent = `🎉 כל הכבוד! השלמת את האתגר ואספת את טבעת ${st.name} (תו: ${st.codeChar})`;
+      showToast(`אספת את טבעת ${st.name} (תו: ${st.codeChar})`);
+      setTimeout(() => { if (state.inArcade) exitArcade3D(); }, 1800);
+    }
+
+    function startStationArcade() {
+      if (state.activeStationId === null) return;
+      closeModal('station-modal');
+      state.inArcade = true; state.arcadeType = state.activeStationId;
+      worldGroup.visible = false; arcadeGroup.visible = true;
+      while (arcadeGroup.children.length) arcadeGroup.remove(arcadeGroup.children[0]);
+      arcadeObjects = []; arcadeTimer = 0; arcadeProgress = 0; arcadeFinished = false;
+      balanceX = 0; syncPlayerX = 0; syncTargetX = 0; simonInput = [];
+
+      const st = STATIONS[state.arcadeType];
+      document.getElementById('arcade-hud').classList.remove('hidden');
+      document.getElementById('interact-bar').classList.add('hidden');
+      document.getElementById('arcade-title').textContent = `🎮 אתגר 3D: ${st.name}`;
+      document.getElementById('arcade-progress-bar').style.width = '0%';
+      document.getElementById('arcade-hint-btn').classList.toggle('hidden', state.arcadeType !== 1);
+      document.getElementById('arcade-hold-btn').classList.toggle('hidden', state.arcadeType !== 0);
+      document.getElementById('arcade-simon-btns').classList.toggle('hidden', state.arcadeType !== 1);
+
+      const floor = new THREE.Mesh(new THREE.CylinderGeometry(8, 8, 0.5, 32), new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.7 }));
+      floor.position.y = -0.25; arcadeGroup.add(floor);
+
+      if (state.arcadeType === 0) {
+        const stone = new THREE.Mesh(new THREE.DodecahedronGeometry(1.4), new THREE.MeshStandardMaterial({ color: st.color, emissive: st.color, emissiveIntensity: 0.45 }));
+        stone.position.set(0, 2.2, 0); arcadeGroup.add(stone); arcadeObjects.push(stone);
+      } else if (state.arcadeType === 1) {
+        [0x10b981, 0xf59e0b, 0x0ea5e9].forEach((c, i) => {
+          const pad = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.8, 2.2), new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: 0.25 }));
+          pad.position.set((i - 1) * 3.0, 0.6, 0); arcadeGroup.add(pad); arcadeObjects.push(pad);
+        });
+        simonSeq = [0, 2, 1]; replaySimonSequence();
+      } else if (state.arcadeType === 2) {
+        const plank = new THREE.Mesh(new THREE.BoxGeometry(7.5, 0.35, 2.4), new THREE.MeshStandardMaterial({ color: 0x92400e, roughness: 0.8 }));
+        plank.position.y = 1.6; arcadeGroup.add(plank); arcadeObjects.push(plank);
+        const ball = new THREE.Mesh(new THREE.SphereGeometry(0.65, 20, 20), new THREE.MeshStandardMaterial({ color: st.color, emissive: st.color, emissiveIntensity: 0.5 }));
+        ball.position.set(0, 2.45, 0); arcadeGroup.add(ball); arcadeObjects.push(ball);
+      } else {
+        const target = new THREE.Mesh(new THREE.SphereGeometry(0.75, 20, 20), new THREE.MeshStandardMaterial({ color: 0xfacc15, emissive: 0xf59e0b, emissiveIntensity: 0.7 }));
+        target.position.set(0, 2.4, 0); arcadeGroup.add(target); arcadeObjects.push(target);
+        const playerOrb = new THREE.Mesh(new THREE.SphereGeometry(0.6, 20, 20), new THREE.MeshStandardMaterial({ color: st.color, emissive: st.color, emissiveIntensity: 0.6 }));
+        playerOrb.position.set(0, 2.4, 1.5); arcadeGroup.add(playerOrb); arcadeObjects.push(playerOrb);
+      }
+
+      document.getElementById('arcade-sub').textContent = [
+        'החזיקי את האבן (רווח / כפתור "החזק אבן") למשך 3 שניות לייצוב!',
+        'הקשיבי לרצף האורות והצלילים ולחצי על הכפתורים 1 / 2 / 3 באותו סדר!',
+        'אזני את הכדור על הגשר עם החצים ← / → (או A/D) למשך 5 שניות!',
+        'עקבי אחר גוף האור הצהוב עם החצים ← / → (או A/D) לטעינת מד ההרמוניה!'
+      ][state.arcadeType];
+
+      camera.position.set(0, 5.5, 11); camera.lookAt(0, 2, 0);
+    }
+
+    function replaySimonSequence() {
+      const freqs = [293.66, 392.0, 493.88];
+      simonSeq.forEach((padIdx, i) => {
+        setTimeout(() => {
+          playChime(freqs[padIdx], 0.35);
+          if (arcadeObjects[padIdx]) {
+            arcadeObjects[padIdx].material.emissiveIntensity = 1.1;
+            setTimeout(() => { if (arcadeObjects[padIdx]) arcadeObjects[padIdx].material.emissiveIntensity = 0.25; }, 320);
+          }
+        }, i * 550);
+      });
+    }
+
+    function pressSimonBtn(idx) {
+      if (!state.inArcade || state.arcadeType !== 1 || arcadeFinished) return;
+      playChime([293.66, 392.0, 493.88][idx], 0.25);
+      simonInput.push(idx);
+      if (simonSeq[simonInput.length - 1] !== idx) {
+        playSplashSound(); simonInput = [];
+        document.getElementById('arcade-progress-bar').style.width = '0%';
+        showToast('רצף שגוי — לחצי 💡 רמז ונסי שוב!');
+        return;
+      }
+      arcadeProgress = Math.round((simonInput.length / simonSeq.length) * 100);
+      document.getElementById('arcade-progress-bar').style.width = arcadeProgress + '%';
+      if (simonInput.length === simonSeq.length) completeCurrentArcade(1);
+    }
+
+    function setHoldStone(active) { holdStoneActive = active; }
+
+    function exitArcade3D() {
+      state.inArcade = false; arcadeGroup.visible = false; worldGroup.visible = true;
+      camera.rotation.z = 0;
+      document.getElementById('arcade-hud').classList.add('hidden');
+      document.getElementById('arcade-simon-btns').classList.add('hidden');
+    }
+
+    function buildStations() {
+      const stoneMat = new THREE.MeshStandardMaterial({ map: makeStoneTexture(), roughness: 0.75 });
+      stationMeshes = [];
+      STATIONS.forEach((st, idx) => {
+        const g = new THREE.Group(); g.position.set(st.pos.x, 0, st.pos.z);
+
+        const pathLen = Math.hypot(st.pos.x, st.pos.z);
+        const path = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.08, pathLen), stoneMat);
+        path.position.set(st.pos.x / 2, 0.04, st.pos.z / 2);
+        path.rotation.y = Math.atan2(st.pos.x, st.pos.z); path.receiveShadow = true; worldGroup.add(path);
+
+        const pad = new THREE.Mesh(new THREE.CylinderGeometry(5.2, 5.6, 0.35, 32), stoneMat);
+        pad.position.y = 0.175; pad.receiveShadow = true; g.add(pad);
+
+        const glow = new THREE.Mesh(new THREE.TorusGeometry(4.4, 0.14, 10, 40), new THREE.MeshStandardMaterial({ color: st.color, emissive: st.color, emissiveIntensity: 0.6 }));
+        glow.rotation.x = Math.PI / 2; glow.position.y = 0.4; g.add(glow);
+
+        for (let i = 0; i < 4; i++) {
+          const ang = (i * Math.PI) / 2 + Math.PI / 4;
+          const p = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.32, 4.4, 14), stoneMat);
+          p.position.set(Math.cos(ang) * 3.8, 2.3, Math.sin(ang) * 3.8); p.castShadow = true; g.add(p);
+        }
+
+        const roof = new THREE.Mesh(new THREE.ConeGeometry(5.4, 2.2, 4), new THREE.MeshStandardMaterial({ color: st.color, roughness: 0.45 }));
+        roof.rotation.y = Math.PI / 4; roof.position.y = 5.6; roof.castShadow = true; g.add(roof);
+
+        const objGeo = [new THREE.DodecahedronGeometry(0.95), new THREE.OctahedronGeometry(1.0), new THREE.BoxGeometry(2.2, 0.28, 0.55), new THREE.TorusGeometry(0.9, 0.2, 14, 28)][idx];
+        const centerObj = new THREE.Mesh(objGeo, new THREE.MeshStandardMaterial({ color: st.color, emissive: st.color, emissiveIntensity: 0.4 }));
+        centerObj.position.y = 2.0; g.add(centerObj); stationMeshes.push(centerObj);
+
+        const sp = makeLabelSprite(`${idx + 1}. ${st.name} (E)`, st.hex); sp.position.y = 7.4; g.add(sp);
+        worldGroup.add(g);
+      });
+    }
+
+    function buildPeers() {
+      peers = [
+        { name: 'נועה', gender: 'female', color: 0x10b981, r: 9.2, angle: 0.4 },
+        { name: 'דניאל', gender: 'male', color: 0xf59e0b, r: 10.6, angle: 2.3 },
+        { name: 'מאיה', gender: 'female', color: 0xa855f7, r: 12.0, angle: 4.1 }
+      ].map(d => {
+        const rig = createDetailedHuman(d.gender, d.color);
+        const sp = makeLabelSprite(d.name, '#' + d.color.toString(16).padStart(6, '0'));
+        sp.scale.set(3.2, 0.8, 1); sp.position.y = 3.2; rig.group.add(sp);
+        worldGroup.add(rig.group);
+        return { ...d, rig };
+      });
+    }
+
+    function initThree() {
+      try {
+        const container = document.getElementById('canvas-container');
+        scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x87ceeb);
+        scene.fog = new THREE.Fog(0xbfe6ff, 35, 130);
+
+        camera = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerHeight, 0.1, 250);
+        renderer = new THREE.WebGLRenderer({ antialias: true });
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.shadowMap.enabled = true;
+        container.appendChild(renderer.domElement);
+
+        hemiLight = new THREE.HemisphereLight(0xffffff, 0x334155, 0.95); scene.add(hemiLight);
+        dirLight = new THREE.DirectionalLight(0xfffbeb, 1.2); dirLight.position.set(25, 45, 20); dirLight.castShadow = true; scene.add(dirLight);
+
+        worldGroup = new THREE.Group(); scene.add(worldGroup);
+        arcadeGroup = new THREE.Group(); arcadeGroup.visible = false; scene.add(arcadeGroup);
+
+        buildDetailedEnvironment();
+        buildTempleAndChoshen();
+        buildStations();
+        buildPeers();
+        rebuildPlayerCharacter();
+        updateHUD();
+
+        window.addEventListener('resize', () => {
+          camera.aspect = window.innerWidth / window.innerHeight;
+          camera.updateProjectionMatrix();
+          renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+      } catch (err) {
+        console.error('Three.js init error:', err);
+        showToast('שגיאה באתחול המרחב התלת־ממדי');
+      }
+    }
+
+    let prevTime = performance.now();
+    function getTerrainHeight(x, z) {
+      const tz = z - (-16);
+      const dist = Math.hypot(x, tz);
+      if (Math.abs(x) <= 4.4 && tz >= 9.5 && tz <= 19.5) return Math.max(0, Math.min(5.4, ((19.5 - tz) / 10.0) * 5.4));
+      if (dist <= 14.2) return 5.4;
+      if (dist <= 20.0) return 3.2 + (20.0 - dist) / (20.0 - 14.2) * (5.4 - 3.2);
+      if (dist <= 29.0) return (29.0 - dist) / (29.0 - 20.0) * 3.2;
+      return 0;
+    }
+
+    function resolveCollisions(pos) {
+      const minX = -10.8, maxX = 10.8, minZ = -21.8, maxZ = -13.0;
+      if (pos.x > minX && pos.x < maxX && pos.z > minZ && pos.z < maxZ) {
+        const dLeft = Math.abs(pos.x - minX), dRight = Math.abs(maxX - pos.x);
+        const dFront = Math.abs(maxZ - pos.z), dBack = Math.abs(pos.z - minZ);
+        const m = Math.min(dLeft, dRight, dFront, dBack);
+        if (m === dFront) pos.z = maxZ; else if (m === dBack) pos.z = minZ;
+        else if (m === dLeft) pos.x = minX; else pos.x = maxX;
+      }
+      [{ x: -7.8, z: -10.5, r: 1.9 }, { x: 7.8, z: -10.5, r: 1.9 }, { x: 0, z: -7.8, r: 1.2 }].forEach(ob => {
+        const dx = pos.x - ob.x, dz = pos.z - ob.z, d = Math.hypot(dx, dz);
+        if (d < ob.r && d > 0.001) { pos.x = ob.x + (dx / d) * ob.r; pos.z = ob.z + (dz / d) * ob.r; }
+      });
+    }
+
+    function animate() {
+      requestAnimationFrame(animate);
+      if (!renderer || !scene) return;
+      const now = performance.now();
+      const dt = Math.min((now - prevTime) / 1000, 0.05);
+      prevTime = now;
+      const t = now * 0.001;
+
+      choshenStones.forEach((gem, i) => {
+        gem.material.emissiveIntensity = gateUnlocked ? 1.15 : 0.35 + Math.sin(t * 2.5 + i * 0.6) * 0.25;
+        gem.rotation.y = t * (gateUnlocked ? 1.4 : 0.8) + i * 0.2;
+      });
+      menorahFlames.forEach((fl, i) => { fl.scale.y = (gateUnlocked ? 1.75 : 1.25) + Math.sin(t * 7 + i * 1.1) * 0.28; });
+      if (gateUnlocked && integrationRingsGroup) {
+        integrationRingsGroup.rotation.y = t * 0.9;
+        integrationRingsGroup.children.forEach((ring, idx) => {
+          ring.rotation.x = Math.PI / 2 + Math.sin(t * 1.4 + idx) * 0.45;
+          ring.rotation.z = t * (idx % 2 === 0 ? 0.6 : -0.6);
+        });
+      }
+      if (gateUnlocked && integrationBeam) integrationBeam.material.opacity = 0.28 + Math.sin(t * 2.2) * 0.08;
+      stationMeshes.forEach((m, i) => { m.rotation.y = t * 0.7 + i; m.position.y = 2.0 + Math.sin(t * 2 + i) * 0.22; });
+
+      peers.forEach((p, idx) => {
+        p.angle += dt * 0.12 * (idx % 2 === 0 ? 1 : -1);
+        const px = Math.cos(p.angle) * p.r, pz = Math.sin(p.angle) * p.r;
+        p.rig.group.position.set(px, getTerrainHeight(px, pz), pz);
+        p.rig.group.rotation.y = -p.angle;
+        p.rig.legL.rotation.x = Math.sin(t * 4 + idx) * 0.25;
+        p.rig.legR.rotation.x = -Math.sin(t * 4 + idx) * 0.25;
+      });
+
+      if (state.inArcade) {
+        arcadeTimer += dt;
+        const bar = document.getElementById('arcade-progress-bar');
+        if (state.arcadeType === 0 && !arcadeFinished && arcadeObjects[0]) {
+          arcadeObjects[0].rotation.y += dt * (holdStoneActive ? 1.8 : 0.5);
+          arcadeProgress = holdStoneActive ? Math.min(100, arcadeProgress + dt * 36) : Math.max(0, arcadeProgress - dt * 15);
+          arcadeObjects[0].position.y = 2.2 + (holdStoneActive ? Math.sin(t * 6) * 0.08 : 0);
+          if (bar) bar.style.width = Math.round(arcadeProgress) + '%';
+          if (arcadeProgress >= 100) completeCurrentArcade(0);
+        } else if (state.arcadeType === 2 && !arcadeFinished && arcadeObjects.length >= 2) {
+          const sway = Math.sin(arcadeTimer * 1.6) * 0.24;
+          arcadeObjects[0].rotation.z = sway;
+          let move = 0;
+          if (state.keys['ArrowLeft'] || state.keys['KeyA']) move -= 1;
+          if (state.keys['ArrowRight'] || state.keys['KeyD']) move += 1;
+          balanceX += (-sway * 5.0 + move * 4.2) * dt;
+          if (Math.abs(balanceX) > 3.4) { playSplashSound(); balanceX = 0; arcadeProgress = Math.max(0, arcadeProgress - 25); showToast('נפילה מהגשר! שומרים על איזון במרכז'); }
+          else arcadeProgress = Math.min(100, arcadeProgress + dt * 20);
+          arcadeObjects[1].position.x = balanceX; arcadeObjects[1].position.y = 2.45 + Math.sin(sway) * balanceX;
+          if (bar) bar.style.width = Math.round(arcadeProgress) + '%';
+          if (arcadeProgress >= 100) completeCurrentArcade(2);
+        } else if (state.arcadeType === 3 && !arcadeFinished && arcadeObjects.length >= 2) {
+          syncTargetX = Math.sin(arcadeTimer * 1.1) * 3.8; arcadeObjects[0].position.x = syncTargetX;
+          if (state.keys['ArrowLeft'] || state.keys['KeyA']) syncPlayerX -= dt * 5.5;
+          if (state.keys['ArrowRight'] || state.keys['KeyD']) syncPlayerX += dt * 5.5;
+          syncPlayerX = Math.max(-4.5, Math.min(4.5, syncPlayerX)); arcadeObjects[1].position.x = syncPlayerX;
+          if (Math.abs(syncPlayerX - syncTargetX) < 1.3) arcadeProgress = Math.min(100, arcadeProgress + dt * 25);
+          if (bar) bar.style.width = Math.round(arcadeProgress) + '%';
+          if (arcadeProgress >= 100) completeCurrentArcade(3);
+        }
+        renderer.render(scene, camera);
+        return;
+      }
+
+      let moving = false;
+      if (state.started && !isAnyModalOpen()) {
+        const speed = 12 * dt, rotSpeed = 2.4 * dt;
+        if (state.cameraMode === 2) {
+          let mx = 0, mz = 0;
+          if (state.keys['ArrowUp'] || state.keys['KeyW']) mz -= 1;
+          if (state.keys['ArrowDown'] || state.keys['KeyS']) mz += 1;
+          if (state.keys['ArrowLeft'] || state.keys['KeyA']) mx -= 1;
+          if (state.keys['ArrowRight'] || state.keys['KeyD']) mx += 1;
+          if (mx !== 0 || mz !== 0) {
+            const len = Math.hypot(mx, mz);
+            state.playerPos.x += (mx / len) * speed; state.playerPos.z += (mz / len) * speed;
+            const targetYaw = Math.atan2(mx, mz);
+            let diff = targetYaw - state.yaw;
+            while (diff > Math.PI) diff -= Math.PI * 2;
+            while (diff < -Math.PI) diff += Math.PI * 2;
+            state.yaw += diff * Math.min(1, dt * 8); moving = true;
+          }
+        } else {
+          if (state.keys['ArrowLeft'] || state.keys['KeyA']) state.yaw += rotSpeed;
+          if (state.keys['ArrowRight'] || state.keys['KeyD']) state.yaw -= rotSpeed;
+          let fwd = 0;
+          if (state.keys['ArrowUp'] || state.keys['KeyW']) fwd += 1;
+          if (state.keys['ArrowDown'] || state.keys['KeyS']) fwd -= 1;
+          if (fwd !== 0) {
+            state.playerPos.x += Math.sin(state.yaw) * fwd * speed;
+            state.playerPos.z += Math.cos(state.yaw) * fwd * speed;
+            moving = true;
+          }
+        }
+        state.playerPos.x = Math.max(-44, Math.min(44, state.playerPos.x));
+        state.playerPos.z = Math.max(-44, Math.min(44, state.playerPos.z));
+        resolveCollisions(state.playerPos);
+        const targetY = getTerrainHeight(state.playerPos.x, state.playerPos.z);
+        state.playerPos.y += (targetY - state.playerPos.y) * Math.min(1, dt * 10);
+      }
+
+      if (playerObj && playerRig) {
+        playerObj.position.copy(state.playerPos); playerObj.rotation.y = state.yaw;
+        playerObj.visible = state.cameraMode !== 1;
+        const swing = moving ? Math.sin(t * 9) * 0.45 : 0;
+        playerRig.legL.rotation.x = swing; playerRig.legR.rotation.x = -swing;
+        playerRig.armL.rotation.x = -swing * 0.7; playerRig.armR.rotation.x = swing * 0.7;
+        if (playerRingsGroup) playerRingsGroup.rotation.y = t * 0.6;
+      }
+
+      if (state.cameraMode === 0) {
+        camera.position.set(state.playerPos.x - Math.sin(state.yaw) * 10.5, 5.6 + state.playerPos.y, state.playerPos.z - Math.cos(state.yaw) * 10.5);
+        camera.lookAt(state.playerPos.x, state.playerPos.y + 2.0, state.playerPos.z);
+      } else if (state.cameraMode === 1) {
+        camera.position.set(state.playerPos.x, state.playerPos.y + 2.35, state.playerPos.z);
+        camera.lookAt(state.playerPos.x + Math.sin(state.yaw) * 10, state.playerPos.y + 2.2, state.playerPos.z + Math.cos(state.yaw) * 10);
+      } else {
+        camera.position.set(state.playerPos.x, 42 + state.playerPos.y, state.playerPos.z + 18);
+        camera.lookAt(state.playerPos.x, state.playerPos.y, state.playerPos.z);
+      }
+
+      updateNearbyPrompt();
+      renderer.render(scene, camera);
+    }
+
+    let nearbyTarget = null;
+    function updateNearbyPrompt() {
+      if (!state.started || isAnyModalOpen()) { document.getElementById('interact-bar').classList.add('hidden'); return; }
+      nearbyTarget = null;
+      if (Math.hypot(state.playerPos.x - 0, state.playerPos.z - (-3)) < 7.5) {
+        nearbyTarget = { type: 'gate' };
+        document.getElementById('interact-text').textContent = '🏛️ פתיחת שער האינטגרציה (חושן המשפט)';
+      } else {
+        for (const st of STATIONS) {
+          if (Math.hypot(state.playerPos.x - st.pos.x, state.playerPos.z - st.pos.z) < 6.5) {
+            nearbyTarget = { type: 'station', id: st.id };
+            document.getElementById('interact-text').textContent = `כניסה אל: ${st.name}`;
+            break;
+          }
+        }
+      }
+      document.getElementById('interact-bar').classList.toggle('hidden', !nearbyTarget);
+    }
+
+    function triggerNearbyInteraction() {
+      if (!nearbyTarget) return;
+      if (nearbyTarget.type === 'gate') openGateModal();
+      else openStationModal(nearbyTarget.id);
+    }
+
+    function openStationModal(id) {
+      const st = STATIONS[id];
+      state.activeStationId = id;
+      const badge = document.getElementById('st-badge');
+      badge.textContent = st.tag; badge.style.background = st.hex + '33'; badge.style.color = st.hex;
+      document.getElementById('st-title').textContent = st.name;
+      document.getElementById('st-subtitle').textContent = st.subtitle;
+      document.getElementById('st-exercise').textContent = st.exercise;
+      document.getElementById('st-question').textContent = st.question;
+      document.getElementById('st-reflect-label').textContent = st.reflectPrompt;
+      document.getElementById('st-reflect-input').value = '';
+
+      const opts = document.getElementById('st-options');
+      opts.innerHTML = st.options.map((o, i) => `
+        <button onclick="answerStationOption(${id}, ${i})" class="w-full text-right px-4 py-2.5 rounded-xl bg-slate-800/80 hover:bg-slate-700 border border-slate-700 text-sm text-slate-100 transition">
+          ${o}
+        </button>
+      `).join('');
+
+      document.getElementById('station-modal').classList.replace('hidden', 'flex');
+    }
+
+    function answerStationOption(stId, optIdx) {
+      const st = STATIONS[stId];
+      if (optIdx === st.correctIdx) {
+        state.completedStations[stId] = true;
+        playChime(587.33, 0.45);
+        rebuildPlayerAuraRings();
+        updateHUD();
+        saveStateToStorage();
+        showToast(`תשובה נכונה! אספת את טבעת ${st.name} (תו: ${st.codeChar})`);
+      } else {
+        playSplashSound();
+        showToast('לא בדיוק — קראי שוב את ההתנסות הסומטית ונסי תשובה אחרת');
+      }
+    }
+
+    function saveStationReflection() {
+      if (state.activeStationId === null) return;
+      const txt = document.getElementById('st-reflect-input').value.trim();
+      if (!txt) { showToast('כתבי תובנה קצרה לפני השמירה'); return; }
+      const st = STATIONS[state.activeStationId];
+      state.journal.push({ tag: st.tag, title: st.name, text: txt, time: new Date().toLocaleTimeString('he-IL') });
+      updateHUD(); saveStateToStorage();
+      document.getElementById('st-reflect-input').value = '';
+      showToast('התובנה נשמרה ביומן ✓');
+    }
+
+    function triggerIntegrationEffect3D() {
+      if (gateUnlocked || !worldGroup) return;
+      gateUnlocked = true;
+      const beamGeo = new THREE.CylinderGeometry(2.6, 5.2, 48, 28, 1, true);
+      const beamMat = new THREE.MeshBasicMaterial({ color: 0xfef08a, transparent: true, opacity: 0.28, side: THREE.DoubleSide, depthWrite: false });
+      integrationBeam = new THREE.Mesh(beamGeo, beamMat);
+      integrationBeam.position.set(0, 29, -14.5);
+      worldGroup.add(integrationBeam);
+
+      integrationRingsGroup = new THREE.Group();
+      integrationRingsGroup.position.set(0, 12.2, -11.5);
+      STATIONS.forEach((st, idx) => {
+        const ring = new THREE.Mesh(
+          new THREE.TorusGeometry(2.2 + idx * 0.55, 0.14, 12, 48),
+          new THREE.MeshStandardMaterial({ color: st.color, emissive: st.color, emissiveIntensity: 1.0, roughness: 0.2 })
+        );
+        ring.rotation.x = Math.PI / 2 + idx * 0.2;
+        integrationRingsGroup.add(ring);
+      });
+      worldGroup.add(integrationRingsGroup);
+    }
+
+    function openGateModal() { document.getElementById('gate-modal').classList.replace('hidden', 'flex'); }
+    function toggleGateHint() { document.getElementById('gate-hint-box').classList.toggle('hidden'); }
+    function checkGateCode() {
+      const val = document.getElementById('gate-code-input').value.trim();
+      if (val === '4ס2מ') {
+        playChord(); triggerIntegrationEffect3D();
+        document.getElementById('gate-success').classList.remove('hidden');
+        showToast('הצופן נכון! עמוד האור ואיחוד 4 הטבעות הופעלו ✨');
+      } else {
+        showToast('הצופן שגוי — סדר האבנים: אמרלד ← ענבר ← טורקיז ← סגול');
+      }
+    }
+
+    function saveFinalReflection() {
+      const txt = document.getElementById('final-reflection-input').value.trim();
+      if (!txt) return;
+      state.journal.push({ tag: '#שער_אינטגרציה', title: 'תובנה מסכמת', text: txt, time: new Date().toLocaleTimeString('he-IL') });
+      updateHUD(); saveStateToStorage(); showToast('התובנה המסכמת נשמרה ביומן!');
+    }
+
+    function openAdminModal() {
+      const done = state.completedStations.filter(Boolean).length;
+      document.getElementById('admin-stat-stations').textContent = `${done} / 4`;
+      document.getElementById('admin-stat-journal').textContent = state.journal.length;
+      renderAdminList();
+      document.getElementById('admin-modal').classList.replace('hidden', 'flex');
+    }
+
+    function renderAdminList() {
+      const filter = document.getElementById('admin-filter').value;
+      const items = filter === 'all' ? state.journal : state.journal.filter(e => e.tag === filter);
+      const list = document.getElementById('admin-list');
+      list.innerHTML = items.length
+        ? items.map(e => `<div class="p-2.5 rounded-xl bg-slate-800/80 border border-slate-700"><div class="flex justify-between font-bold text-amber-300 mb-1"><span>${e.tag} • ${e.title}</span><span class="text-slate-400">${e.time}</span></div><div class="text-slate-200">${e.text}</div></div>`).join('')
+        : '<div class="text-slate-400 text-center py-6">אין רשומות להצגה בסינון זה.</div>';
+    }
+
+    function exportStateJSON() {
+      const blob = new Blob([JSON.stringify({ completedStations: state.completedStations, journal: state.journal, exportedAt: new Date().toISOString() }, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'temple_escape_room_data.json'; a.click();
+      showToast('קובץ JSON יוצא בהצלחה');
+    }
+
+    function resetAllProgress() {
+      state.completedStations = [false, false, false, false]; state.journal = [];
+      try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
+      rebuildPlayerAuraRings(); updateHUD(); openAdminModal(); showToast('כל הנתונים אופסו');
+    }
+
+    function openJournalModal() {
+      const list = document.getElementById('journal-list');
+      list.innerHTML = state.journal.length
+        ? state.journal.map(e => `<div class="p-3 rounded-xl bg-slate-800/80 border border-slate-700"><div class="flex justify-between text-xs text-amber-300 font-bold mb-1"><span>${e.tag} • ${e.title}</span><span>${e.time}</span></div><div class="text-slate-200">${e.text}</div></div>`).join('')
+        : '<div class="text-slate-400 text-center py-6">היומן עדיין ריק. בקרי בתחנות ותעדי תובנות.</div>';
+      document.getElementById('journal-modal').classList.replace('hidden', 'flex');
+    }
+
+    function copyJournalText() {
+      if (!state.journal.length) { showToast('היומן עדיין ריק'); return; }
+      const txt = state.journal.map(e => `${e.tag} • ${e.title} (${e.time})\n${e.text}`).join('\n\n');
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(() => showToast('היומן הועתק ללוח 📋')).catch(() => showToast('לא ניתן להעתיק אוטומטית'));
+      else showToast('היומן מוכן להעתקה');
+    }
+
+    const DIALOGUE_CARDS = [
+      { tag: 'פנינו אל המרכז', title: 'ירושלים והמקדש כציר מאחד', story: 'במסורת היהודית לדורותיה, יהודים מכל קצוות תבל (רומניה, מרוקו, ארגנטינה וישראל) פונים בתפילתם לכיוון אחד — ירושלים ומקום המקדש. כפי ש"אחוות הטבעת" מאחדת שבטים שונים סביב מסע משותף, כך המקדש משמש "תל שכל פיות פונים אליו".', question: 'מהו ה"מרכז" או הציר המשותף שמאחד את הקהילה, הצוות או הכיתה שלך בתקופות של שינוי?' },
+      { tag: 'שער 1 • אבן השתייה והכיור', title: 'עיגון לפני פעולה', story: 'על פי מחקרי שמואל ספראי, מוסדות הקהילה המוכרים לנו (בית הכנסת, קריאת התורה וברכת כוהנים) צמחו מתוך התכנסויות העם במקדש. לפני שנכנסים לפעולה — עוצרים, שוטפים ומתעגנים בקרקע.', question: 'אילו "טקסי עצירה ועיגון" קטנים עוזרים לך וללומדים שלך להישאר קשובים בתוך עומס דיגיטלי?' },
+      { tag: 'שער 2 • חושן המשפט', title: '12 אבנים שונות בחושן אחד', story: 'על לב הכהן הגדול הונחו 12 אבנים שונות בצבען ובסגולתן — לא לוח זהב אחיד אחד. כל שבט שמר על זהותו הייחודית, ורק השילוב של כולן יחד יצר את שלמות החושן.', question: 'איך אנחנו שומרים על הייחודיות של כל קול בצוות או בכיתה, בלי לוותר על המסגרת המשותפת?' },
+      { tag: 'שער 3 • מזבח העולה והמעמדות', title: 'איזון מתמשך בין הנהגה לכלל העם', story: 'בימי בית שני הוקם מוסד ה"מעמדות": 24 משמרות של כוהנים, לוויים ונציגי כלל העם. העם לא היה צופה פסיבי — אלא שותף פעיל בוויסות חי ומתמשך.', question: 'מה מאפשר לצוות חינוכי להגיע ל"איזון דינמי" ולא להיתקע בקיפאון או בפירוק?' },
+      { tag: 'שער 4 • מנורת 7 הקנים ואגד פנימי', title: 'אגד פנימי ושלום (הרב קוק)', story: 'הרב קוק (עין אי"ה ברכות צט/קסג) כותב כי המקדש יוצר "אגד פנימי" המחבר שכל, רגש, טבע ומקרה לכדי ערבות הדדית אמיתית — "בית תפילה לכל העמים".', question: 'מה ההבדל בחיי היומיום שלנו בין הסכם טכני זמני ("אגודה חיצונית") לבין חיבור ערכי עמוק ("אגד פנימי")?' }
+    ];
+    let currentDialogueIdx = 0;
+
+    function openDialogueCardsModal() { renderDialogueCard(); document.getElementById('dialogue-modal').classList.replace('hidden', 'flex'); }
+    function renderDialogueCard() {
+      const c = DIALOGUE_CARDS[currentDialogueIdx];
+      document.getElementById('dc-tag').textContent = c.tag;
+      document.getElementById('dc-counter').textContent = `כרטיס ${currentDialogueIdx + 1} מתוך ${DIALOGUE_CARDS.length}`;
+      document.getElementById('dc-title').textContent = c.title;
+      document.getElementById('dc-story').textContent = c.story;
+      document.getElementById('dc-question').textContent = c.question;
+    }
+    function nextDialogueCard() { currentDialogueIdx = (currentDialogueIdx + 1) % DIALOGUE_CARDS.length; renderDialogueCard(); }
+    function prevDialogueCard() { currentDialogueIdx = (currentDialogueIdx - 1 + DIALOGUE_CARDS.length) % DIALOGUE_CARDS.length; renderDialogueCard(); }
+
+    function isAnyModalOpen() {
+      return ['station-modal', 'gate-modal', 'journal-modal', 'admin-modal', 'dialogue-modal'].some(id => !document.getElementById(id).classList.contains('hidden'));
+    }
+
+    function exportJournalPDF() {
+      const win = window.open('', '_blank');
+      const rows = state.journal.map(e => `<div style="border:1px solid #cbd5e1;border-radius:10px;padding:10px;margin-bottom:10px;"><strong>${e.tag} — ${e.title}</strong> <span style="color:#64748b;font-size:12px;">(${e.time})</span><p style="margin:6px 0 0;">${e.text}</p></div>`).join('') || '<p>לא נרשמו רשומות עדיין.</p>';
+      win.document.write(`<html lang="he" dir="rtl"><head><title>יומן רפלקציה — מכל קצוות הלב אל ההר</title></head><body style="font-family:Arial,sans-serif;padding:28px;color:#0f172a;"><h1>יומן רפלקציה: מכל קצוות הלב אל ההר</h1><p>בית המקדש ואבני החושן • למידה מעוגנת גוף</p><hr/>${rows}<script>window.print();<\/script></body></html>`);
+      win.document.close();
+    }
+
+    function setGender(g) {
+      state.gender = g;
+      document.getElementById('btn-gender-f').className = g === 'female' ? 'px-3 py-1.5 rounded-lg bg-pink-600 text-white font-semibold' : 'px-3 py-1.5 rounded-lg bg-slate-700 text-slate-200';
+      document.getElementById('btn-gender-m').className = g === 'male' ? 'px-3 py-1.5 rounded-lg bg-sky-600 text-white font-semibold' : 'px-3 py-1.5 rounded-lg bg-slate-700 text-slate-200';
+      if (worldGroup) rebuildPlayerCharacter();
+    }
+
+    function startExperience() {
+      state.started = true;
+      document.getElementById('welcome-screen').classList.add('hidden');
+      document.getElementById('hud').classList.remove('hidden');
+      document.getElementById('controls-hint').classList.remove('hidden');
+      playChime(440, 0.3);
+    }
+
+    function cycleCameraMode() {
+      state.cameraMode = (state.cameraMode + 1) % 3;
+      document.getElementById('cam-label').textContent = ['מבט מאחור', 'מעיני הדמות', 'מבט על'][state.cameraMode];
+    }
+
+    function cycleLighting() {
+      state.lightingMode = (state.lightingMode + 1) % 4;
+      const modes = [
+        { name: 'יום', bg: 0x87ceeb, fog: 0xbfe6ff, h: 0.95, d: 1.2 },
+        { name: 'שקיעה', bg: 0xfb923c, fog: 0xfdba74, h: 0.75, d: 0.85 },
+        { name: 'לילה', bg: 0x0b1026, fog: 0x1e1b4b, h: 0.45, d: 0.35 },
+        { name: 'זריחה', bg: 0xfda4af, fog: 0xfecdd3, h: 0.85, d: 0.95 }
+      ][state.lightingMode];
+      scene.background.setHex(modes.bg); scene.fog.color.setHex(modes.fog);
+      hemiLight.intensity = modes.h; dirLight.intensity = modes.d;
+      document.getElementById('light-label').textContent = modes.name;
+    }
+
+    function updateHUD() {
+      document.getElementById('hud-rings').innerHTML = STATIONS.map((st, i) => `<span class="w-4 h-4 rounded-full border border-white/40 inline-block" style="background:${state.completedStations[i] ? st.hex : 'rgba(255,255,255,0.1)'}"></span>`).join('');
+      document.getElementById('hud-code').textContent = STATIONS.map((st, i) => state.completedStations[i] ? st.codeChar : '-').join('');
+      document.getElementById('journal-count').textContent = state.journal.length;
+    }
+
+    function closeModal(id) { document.getElementById(id).classList.replace('flex', 'hidden'); }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg; el.classList.remove('hidden');
+      clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.add('hidden'), 3200);
+    }
+
+    window.addEventListener('keydown', e => {
+      state.keys[e.code] = true;
+      if (e.code === 'KeyC' && state.started) cycleCameraMode();
+      if (e.code === 'KeyE' && state.started && !isAnyModalOpen()) triggerNearbyInteraction();
+      if (e.code === 'Space' && state.inArcade && state.arcadeType === 0) holdStoneActive = true;
+    });
+    window.addEventListener('keyup', e => {
+      state.keys[e.code] = false;
+      if (e.code === 'Space' && state.inArcade && state.arcadeType === 0) holdStoneActive = false;
+    });
+
+    window.onload = () => { loadStateFromStorage(); initThree(); animate(); };
+  </script>
+</body>
+</html>
