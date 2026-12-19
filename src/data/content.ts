@@ -39,7 +39,7 @@ export const HISTORICAL_SOURCES: HistoricalSource[] = [
     id: 'temple_facade',
     title: 'חזית ההיכל — דגם בית המקדש השני',
     subtitle: 'מוזיאון ישראל · שחזור אדריכלי',
-    imageUrl: '/assets/aistudio/temple_c18c5e1f.jpg',
+    imageUrl: `${import.meta.env.BASE_URL}assets/aistudio/temple_c18c5e1f.jpg`,
     description:
       'דגם חזית בית המקדש השני מראה את אבן הגזית הירושלמית הבהירה, העמודים הגבוהים, הכותרות המוזהבות והקרניז המעוטר. הפתח הרחב מסמל הזמנה ומיקוד אל ציר משותף.',
     clueNote: 'חפשו בחזית התלת־ממדית את שני העמודים המוזהבים (יכין ובועז) ואת חושן המשפט שמעליהם.',
@@ -49,7 +49,7 @@ export const HISTORICAL_SOURCES: HistoricalSource[] = [
     id: 'high_priest',
     title: 'שמונת בגדי הכהן הגדול',
     subtitle: 'איור לימודי ממוספר',
-    imageUrl: '/assets/aistudio/191_6757218b.jpg',
+    imageUrl: `${import.meta.env.BASE_URL}assets/aistudio/191_6757218b.jpg`,
     description:
       'המצנפת (1), הציץ (2), חושן המשפט (3), כתנת התשבץ (4), האבנט (5), אפוד מעשה חושב (6), המכנסיים (7) ומעיל התכלת (8). שימו לב שחושן המשפט מונח ישירות על הלב.',
     clueNote: 'חושן המשפט מאחד את 12 השבטים מול לב המנהיג — רמז לשער 2 ולשער האינטגרציה.',
@@ -59,7 +59,7 @@ export const HISTORICAL_SOURCES: HistoricalSource[] = [
     id: 'choshen_stones',
     title: 'לוח 12 אבני החושן',
     subtitle: '4 שורות × 3 טורים',
-    imageUrl: '/assets/aistudio/Screenshot_2026-12-19_232632_0ea19375.png',
+    imageUrl: `${import.meta.env.BASE_URL}assets/aistudio/Screenshot_2026-12-19_232632_0ea19375.png`,
     description:
       'כל אחת מ־12 אבני החן נושאת אופי, צבע ושם שבט ייחודיים. במקום לוח זהב אחיד שמוחק הבדלים, השונות המכוונת היא התנאי לשלמות ולמשפט אמת.',
     clueNote: 'סדר 4 טבעות המסע אל שער האינטגרציה: אמרלד (4) ← ענבר (ס) ← טורקיז (2) ← סגול (מ).',
@@ -69,7 +69,7 @@ export const HISTORICAL_SOURCES: HistoricalSource[] = [
     id: 'golden_menorah',
     title: 'מנורת הזהב הטהור',
     subtitle: 'שחזור מכון המקדש · ירושלים',
-    imageUrl: '/assets/aistudio/_____-____-____-6_9e0cdc9f.jpg',
+    imageUrl: `${import.meta.env.BASE_URL}assets/aistudio/_____-____-____-6_9e0cdc9f.jpg`,
     description:
       'שבעה קנים המסתעפים מגזע מרכזי אחד עם גביעים, כפתורים ופרחים. כל קנה פונה החוצה אל ענף מובחן, אך אורו שואב מאותו קנה מרכזי ומאיר אל האמצע.',
     clueNote: 'דימוי ל"אגד פנימי": ריבוי קולות והשראות המחוברים לשורש ערכי משותף.',
@@ -79,7 +79,7 @@ export const HISTORICAL_SOURCES: HistoricalSource[] = [
     id: 'knesset_menorah',
     title: 'מנורת הברונזה (הכנסת)',
     subtitle: 'בנו אלקן · זיכרון והמשכיות',
-    imageUrl: '/assets/aistudio/BJdP9rxYs_0_0_1125_1517_0_x-large_0be3f7b7.jpg',
+    imageUrl: `${import.meta.env.BASE_URL}assets/aistudio/BJdP9rxYs_0_0_1125_1517_0_x-large_0be3f7b7.jpg`,
     description:
       'מנורת הברונזה המוצבת בירושלים משלבת פרקי תרבות, היסטוריה ותקווה לאורך דורות עם הפסוק: "לא בחיל ולא בכח כי אם ברוחי".',
     clueNote: 'מדגישה את המעבר מסמל קדום לחיבור אזרחי, חינוכי ותרבותי חי גם בימינו.',
@@ -89,7 +89,7 @@ export const HISTORICAL_SOURCES: HistoricalSource[] = [
     id: 'tiferet_plan',
     title: 'תרשים המקדש ההיסטורי ("תפארת ישראל")',
     subtitle: 'פירוש משניות סוף מסכת מידות',
-    imageUrl: '/assets/aistudio/images_cb900330.jpg',
+    imageUrl: `${import.meta.env.BASE_URL}assets/aistudio/images_cb900330.jpg`,
     description:
       'תוכנית אדריכלית המציגה את חצרות המקדש, ההיכל, המזבח והמעברים המדורגים מהחוץ הפתוח ("עזרת נשים") אל המרחב הפנימי הממוקד.',
     clueNote: 'תנועת העלייה במדרגות והעצירה בכיור מדגימות את עיקרון העיגון בשער 1.',
@@ -99,7 +99,7 @@ export const HISTORICAL_SOURCES: HistoricalSource[] = [
     id: 'gates_plan',
     title: 'תוכנית העזרה ושערי הכניסה',
     subtitle: 'מערך מעגלי והנהגה משותפת',
-    imageUrl: '/assets/aistudio/295_179c1427.jpg',
+    imageUrl: `${import.meta.env.BASE_URL}assets/aistudio/295_179c1427.jpg`,
     description:
       'מפת השערים מכל רוחות השמיים (דרום, מזרח, צפון ומערב) והמעבר המדורג אל העזרה הפנימית. כל שער מאפשר כניסה ייחודית אל אותו מרכז.',
     clueNote: 'תומכת בהבנת מוסד ה"מעמדות" ושיתוף כלל העם בשער 3.',
@@ -109,7 +109,7 @@ export const HISTORICAL_SOURCES: HistoricalSource[] = [
     id: 'courtyard_3d',
     title: 'חצר המקדש וחצרות הקטורת',
     subtitle: 'תרשים תלת־ממדי עליון',
-    imageUrl: '/assets/aistudio/____________-______________-__________________950dc9b0.jpg',
+    imageUrl: `${import.meta.env.BASE_URL}assets/aistudio/____________-______________-__________________950dc9b0.jpg`,
     description:
       'מבט איזומטרי המדגיש את ארבע הפינות הפעילות של החצר (חצרות הקטורה) המקיפות את הציר המרכזי הפתוח לשמיים.',
     clueNote: 'ממחיש את פריסת המרחב הארכיטקטוני שלנו: 4 ביתני פינה הסובבים את הר המוריה.',
